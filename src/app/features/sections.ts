@@ -14,4 +14,5 @@ export const SECTIONS: readonly Section[] = [
   { key: 'gym', label: 'Gym', detail: 'PRs & RMs', icon: 'dumbbell' },
   { key: 'hyrox', label: 'Hyrox', icon: 'flame' },
   { key: 'carreras', label: 'Carreras', icon: 'flag' },
+  { key: 'ritmos', label: 'Ritmos', icon: 'gauge' },
 ];

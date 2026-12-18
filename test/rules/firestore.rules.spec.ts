@@ -47,6 +47,12 @@ const DOCS: Record<string, Record<string, unknown>> = {
     note: '',
     createdAt: '2026-04-19T10:00:00.000Z',
   },
+  'paces/p1': {
+    name: 'Rodaje Z2',
+    unit: 'minkm',
+    paceSec: 345,
+    createdAt: '2026-10-07T10:00:00.000Z',
+  },
 };
 
 let env: RulesTestEnvironment;
@@ -178,6 +184,17 @@ describe('Reglas de Firestore', () => {
       await assertFails(run({ lthr: '176' }));
       await assertFails(run({ distanceM: '1400' }));
       await assertFails(run({ powerW: [260] }));
+    });
+
+    it('ritmos favoritos: nombre de 100 caracteres, unidad corta y ritmo numérico', async () => {
+      const pace = (patch: Record<string, unknown>) =>
+        setDoc(doc(as(ALICE), pathOf(ALICE, 'paces/p2')), { ...DOCS['paces/p1'], ...patch });
+      await assertSucceeds(pace({ name: 'x'.repeat(100), unit: 'kmh', paceSec: 3600 / 13 }));
+      await assertSucceeds(pace({ name: '' }));
+      await assertFails(pace({ name: 'x'.repeat(101) }));
+      await assertFails(pace({ unit: 'x'.repeat(11) }));
+      await assertFails(pace({ paceSec: '5:45' }));
+      await assertFails(pace({ createdAt: 20261007 }));
     });
 
     it('demasiados campos', async () => {

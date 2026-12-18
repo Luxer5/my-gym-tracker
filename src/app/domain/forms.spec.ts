@@ -13,6 +13,12 @@ import {
   formToRunTest,
   emptyRunTestForm,
   RunTestForm,
+  PaceForm,
+  defaultPaceForm,
+  editPaceForm,
+  formToFavoritePace,
+  paceToForm,
+  readPace,
 } from './forms';
 
 const NOW = new Date(2026, 9, 7, 10, 0);
@@ -225,6 +231,104 @@ describe('forms', () => {
         ok: false,
         error: 'La potencia va de 1 a 1000 W.',
       });
+    });
+  });
+
+  describe('pace calculator', () => {
+    const kmh = (v: string): PaceForm => ({ ...defaultPaceForm(), unit: 'kmh', kmh: v });
+    const pace = (min: string, sec: string): PaceForm => ({
+      ...defaultPaceForm(),
+      unit: 'minkm',
+      min,
+      sec,
+    });
+
+    it('starts at 5:00 /km = 12 km/h; a favourite fills both sides', () => {
+      expect(defaultPaceForm()).toEqual({ unit: 'minkm', kmh: '12', min: '5', sec: '00' });
+      expect(paceToForm('kmh', 288)).toEqual({ unit: 'kmh', kmh: '12,5', min: '4', sec: '48' });
+    });
+
+    it('readPace reads the source field: pace in s/km, null if empty', () => {
+      expect(readPace(kmh('12,5'))).toEqual({ ok: true, data: 288 });
+      expect(readPace(kmh('12.5'))).toEqual({ ok: true, data: 288 });
+      expect(readPace(kmh(' '))).toEqual({ ok: true, data: null });
+      expect(readPace(pace('4', ''))).toEqual({ ok: true, data: 240 });
+      expect(readPace(pace('', '45'))).toEqual({ ok: true, data: 45 });
+      expect(readPace(pace('', ''))).toEqual({ ok: true, data: null });
+      // Sin límites de rango: la calculadora convierte cualquier valor
+      expect(readPace(kmh('60'))).toEqual({ ok: true, data: 60 });
+    });
+
+    it('readPace rejects what cannot be converted', () => {
+      const bad = (f: PaceForm) => {
+        const res = readPace(f);
+        return res.ok ? null : res.error;
+      };
+      expect(bad(kmh('abc'))).toBe('La velocidad no es válida.');
+      expect(bad(kmh('0'))).toBe('La velocidad no es válida.');
+      expect(bad(pace('4', '75'))).toBe('Los segundos van de 0 a 59.');
+      expect(bad(pace('4.5', '00'))).toBe('El ritmo no es válido.');
+      expect(bad(pace('-1', '00'))).toBe('El ritmo no es válido.');
+      expect(bad(pace('0', '0'))).toBe('El ritmo no es válido.');
+    });
+
+    it('editPaceForm: the edited field becomes the source and the other one shows the conversion', () => {
+      const start = defaultPaceForm();
+      expect(editPaceForm(start, { kmh: '13' })).toEqual({
+        unit: 'kmh',
+        kmh: '13',
+        min: '4',
+        sec: '37',
+      });
+      // Lo escrito se respeta tal cual (coma a medio escribir incluida)
+      expect(editPaceForm(start, { kmh: '12,' })).toEqual({
+        unit: 'kmh',
+        kmh: '12,',
+        min: '5',
+        sec: '00',
+      });
+      expect(editPaceForm(start, { min: '4' })).toEqual({
+        unit: 'minkm',
+        kmh: '15',
+        min: '4',
+        sec: '00',
+      });
+      expect(editPaceForm({ ...start, min: '4' }, { sec: '15' }).kmh).toBe('14,12');
+      // Lo que no se puede convertir vacía el otro lado
+      expect(editPaceForm(start, { kmh: 'abc' })).toMatchObject({ min: '', sec: '' });
+      expect(editPaceForm(start, { sec: '75' }).kmh).toBe('');
+    });
+
+    it('formToFavoritePace keeps the source unit, trims the name and stamps createdAt', () => {
+      expect(formToFavoritePace(kmh('12,5'), '  Cinta ', NOW)).toEqual({
+        ok: true,
+        data: { name: 'Cinta', unit: 'kmh', paceSec: 288, createdAt: NOW.toISOString() },
+      });
+      expect(formToFavoritePace(pace('5', '45'), '', NOW)).toEqual({
+        ok: true,
+        data: { name: '', unit: 'minkm', paceSec: 345, createdAt: NOW.toISOString() },
+      });
+    });
+
+    it('formToFavoritePace: something written, between 2 and 40 km/h, name ≤ 100', () => {
+      const err = (f: PaceForm, name = '') => {
+        const res = formToFavoritePace(f, name, NOW);
+        return res.ok ? null : res.error;
+      };
+      expect(err(kmh(''))).toBe('Escribe la velocidad.');
+      expect(err(pace('', ''))).toBe('Escribe el ritmo.');
+      expect(err(pace('4', '75'))).toBe('Los segundos van de 0 a 59.');
+      expect(err(kmh('45'))).toBe('La velocidad va de 2 a 40 km/h.');
+      expect(err(kmh('1,5'))).toBe('La velocidad va de 2 a 40 km/h.');
+      expect(err(pace('0', '50'))).toBe('El ritmo va de 1:30 a 30:00 /km.');
+      expect(err(pace('31', '00'))).toBe('El ritmo va de 1:30 a 30:00 /km.');
+      expect(err(kmh('40'))).toBeNull();
+      expect(err(kmh('2'))).toBeNull();
+      expect(err(pace('1', '30'))).toBeNull();
+      expect(err(pace('5', '00'), 'x'.repeat(100))).toBeNull();
+      expect(err(pace('5', '00'), 'x'.repeat(101))).toBe(
+        'El nombre no puede pasar de 100 caracteres.',
+      );
     });
   });
 });

@@ -5,6 +5,7 @@
  *   hyrox/{id}                     → HyroxTest
  *   runTests/{id}                  → RunTest
  *   races/{id}                     → HyroxRace
+ *   paces/{id}                     → FavoritePace
  * Las fechas son ISO `YYYY-MM-DD` (día local de quien registra).
  */
 
@@ -131,3 +132,23 @@ export interface HyroxRace {
   createdAt: string;
 }
 export type NewHyroxRace = Omit<HyroxRace, 'id'>;
+
+// ── Ritmos favoritos (calculadora de ritmos) ──
+
+/** Unidad en la que se escribe un ritmo: minutos por km o kilómetros por hora */
+export const PACE_UNITS = ['minkm', 'kmh'] as const;
+export type PaceUnit = (typeof PACE_UNITS)[number];
+
+/** Conversión guardada desde la calculadora de ritmos */
+export interface FavoritePace {
+  id: string;
+  /** Nombre opcional: «Rodaje Z2», «Objetivo 10K» (vacío si no se puso) */
+  name: string;
+  /** Unidad en la que se escribió: la cifra de partida; la otra es su conversión */
+  unit: PaceUnit;
+  /** Ritmo en segundos por km; con decimales si se escribió en km/h (13 km/h = 276,92 s) */
+  paceSec: number;
+  /** Instante de alta (ISO completo) */
+  createdAt: string;
+}
+export type NewFavoritePace = Omit<FavoritePace, 'id'>;

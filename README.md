@@ -32,6 +32,10 @@ entra con su cuenta de Google y solo ve sus datos.
   gráficas, ventaja acumulada tramo a tramo y diferencia por tramo). El listado muestra la
   evolución con el PB, de dónde viene la mejora (running, estaciones y Roxzone) y la mejora entre
   carreras.
+- **Ritmos**: calculadora de velocidad (km/h) ↔ ritmo (min/km). Se escribe en cualquiera de los
+  dos campos y el otro muestra la conversión; debajo, el tiempo a ese ritmo en 400 m, 1, 5, 8
+  (running HYROX) y 10 km, media y maratón. Las conversiones que más uses se guardan como
+  favoritas (con un nombre opcional) y se vuelven a cargar con un toque.
 - Datos en tiempo real (Firestore): lo que se apunta en el móvil aparece al momento en el
   ordenador.
 
@@ -138,15 +142,29 @@ exactamente el tiempo oficial (absorbe los redondeos de la ficha).
 
 ![Estimador de tiempo](docs/screenshots/estimador.png)
 
+### Ritmos
+
+Dos campos enlazados: la velocidad en km/h (admite coma decimal) y el ritmo en minutos y segundos
+por km. El último que se escribe es el de partida y el otro se rellena con la conversión; si lo
+escrito no se puede convertir (segundos de más de 59, letras), lo dice debajo y deja el otro
+vacío. La tabla da el tiempo a ese ritmo en las distancias habituales.
+
+Los favoritos guardan la cifra tal como se escribió (12,5 km/h no se convierte en «4:48») y se
+ordenan del más lento al más rápido, cada uno con su conversión. Al tocar uno pasa a la
+calculadora y queda marcado; un ritmo que ya está guardado (en cualquiera de las dos unidades) no
+se duplica. Se admiten de 2 a 40 km/h (de 30:00 a 1:30 /km).
+
+![Ritmos](docs/screenshots/ritmos.png)
+
 ### Móvil
 
 | Gym                                                                       | Nuevo registro                                                                      | Hyrox                                                                         |
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | <img src="docs/screenshots/movil-gym.png" width="260" alt="Gym en móvil"> | <img src="docs/screenshots/movil-registro.png" width="260" alt="Registro en móvil"> | <img src="docs/screenshots/movil-hyrox.png" width="260" alt="Hyrox en móvil"> |
 
-| Carreras                                                                            | Ficha de una carrera                                                              |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| <img src="docs/screenshots/movil-carreras.png" width="260" alt="Carreras en móvil"> | <img src="docs/screenshots/movil-carrera.png" width="260" alt="Carrera en móvil"> |
+| Carreras                                                                            | Ficha de una carrera                                                              | Ritmos                                                                          |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/movil-carreras.png" width="260" alt="Carreras en móvil"> | <img src="docs/screenshots/movil-carrera.png" width="260" alt="Carrera en móvil"> | <img src="docs/screenshots/movil-ritmos.png" width="260" alt="Ritmos en móvil"> |
 
 ## Arquitectura
 
@@ -167,8 +185,9 @@ src/
     │   ├── race.ts        carreras: tramos, reparto, ritmo, conclusiones, comparaciones, PB
     │   ├── race-import.ts lectura del resultado oficial pegado (por etiquetas, tolerante)
     │   ├── race-forms.ts  formulario de revisión de una carrera
+    │   ├── paces.ts       calculadora de ritmos: km/h ↔ min/km, tiempos por distancia, favoritos
     │   ├── sparkline.ts   trazado de las minigráficas de tendencia
-    │   ├── forms.ts       validación de los formularios → datos listos para guardar
+    │   ├── forms.ts       validación de los formularios (y de la calculadora de ritmos)
     │   └── format.ts      fechas (día local), mm:ss, h:mm:ss, ritmos, diferencias
     ├── core/
     │   ├── models.ts      tipos de los documentos de Firestore
@@ -185,7 +204,8 @@ src/
         ├── gym/           pantalla, tarjeta de ejercicio, formularios y GymActions
         ├── hyrox/         pantalla, tarjetas de estación y de test de carrera, gráficas y colores
         │                  de zonas, formularios y HyroxActions
-        └── carreras/      listado, importación, ficha, configuración de gráficas y RaceActions
+        ├── carreras/      listado, importación, ficha, configuración de gráficas y RaceActions
+        └── ritmos/        calculadora de ritmos con sus favoritos y PaceActions
 ```
 
 Las gráficas usan Chart.js, que se carga solo con las pestañas Hyrox y Carreras (no pesa en el
@@ -214,6 +234,9 @@ users/{uid}/runTests/{id}               { kind: 'vam'|'vance30', distanceM, pace
 users/{uid}/races/{id}                  { event, date, division, ageGroup, athlete,
                                           runs: [8 × s], stations: [8 × s], roxzoneSec,
                                           totalSec, rankOverall, rankAgeGroup, note, createdAt }
+users/{uid}/paces/{id}                  { name, unit: 'minkm'|'kmh' (en la que se escribió),
+                                          paceSec (s/km, con decimales si vino de km/h),
+                                          createdAt }
 ```
 
 Fechas `YYYY-MM-DD` (día local); tiempos en segundos. Las estaciones de `stations` van en orden de

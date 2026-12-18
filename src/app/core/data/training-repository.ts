@@ -2,10 +2,12 @@ import { Observable } from 'rxjs';
 import {
   Exercise,
   ExercisePatch,
+  FavoritePace,
   HyroxRace,
   HyroxTest,
   LiftRecord,
   NewExercise,
+  NewFavoritePace,
   NewHyroxRace,
   NewHyroxTest,
   NewLiftRecord,
@@ -29,6 +31,8 @@ export abstract class TrainingRepository {
   abstract watchRunTests(): Observable<RunTest[]>;
   /** Carreras HYROX, de la más reciente a la más antigua */
   abstract watchRaces(): Observable<HyroxRace[]>;
+  /** Ritmos favoritos, por fecha de alta */
+  abstract watchPaces(): Observable<FavoritePace[]>;
 
   // ── Ejercicios y sus registros ──
   abstract addExercise(data: NewExercise): Promise<string>;
@@ -48,4 +52,8 @@ export abstract class TrainingRepository {
   // ── Carreras ──
   abstract addRace(data: NewHyroxRace): Promise<string>;
   abstract deleteRace(id: string): Promise<void>;
+
+  // ── Ritmos favoritos ──
+  abstract addPace(data: NewFavoritePace): Promise<string>;
+  abstract deletePace(id: string): Promise<void>;
 }

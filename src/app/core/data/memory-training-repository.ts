@@ -3,10 +3,12 @@ import { BehaviorSubject, Observable } from 'rxjs';
 import {
   Exercise,
   ExercisePatch,
+  FavoritePace,
   HyroxRace,
   HyroxTest,
   LiftRecord,
   NewExercise,
+  NewFavoritePace,
   NewHyroxRace,
   NewHyroxTest,
   NewLiftRecord,
@@ -18,7 +20,8 @@ import { TrainingRepository } from './training-repository';
 
 const clone = <T>(v: T): T => structuredClone(v);
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
-const byCreated = (a: Exercise, b: Exercise) => a.createdAt.localeCompare(b.createdAt);
+const byCreated = <T extends { createdAt: string }>(a: T, b: T) =>
+  a.createdAt.localeCompare(b.createdAt);
 const byDateDesc = <T extends { date: string }>(a: T, b: T) => b.date.localeCompare(a.date);
 
 /**
@@ -31,6 +34,7 @@ export class MemoryTrainingRepository extends TrainingRepository {
   private readonly hyrox$: BehaviorSubject<HyroxTest[]>;
   private readonly runTests$: BehaviorSubject<RunTest[]>;
   private readonly races$: BehaviorSubject<HyroxRace[]>;
+  private readonly paces$: BehaviorSubject<FavoritePace[]>;
   private readonly records = new Map<string, BehaviorSubject<LiftRecord[]>>();
   private seq = 0;
 
@@ -41,6 +45,7 @@ export class MemoryTrainingRepository extends TrainingRepository {
     this.hyrox$ = new BehaviorSubject(data.hyrox);
     this.runTests$ = new BehaviorSubject(data.runTests);
     this.races$ = new BehaviorSubject(data.races);
+    this.paces$ = new BehaviorSubject(data.paces);
     for (const [id, list] of Object.entries(data.records))
       this.records.set(id, new BehaviorSubject(list));
   }
@@ -64,6 +69,19 @@ export class MemoryTrainingRepository extends TrainingRepository {
   watchHyrox = () => this.watch(this.hyrox$, byDateDesc);
   watchRunTests = () => this.watch(this.runTests$, byDateDesc);
   watchRaces = () => this.watch(this.races$, byDateDesc);
+  watchPaces = () => this.watch(this.paces$, byCreated);
+
+  async addPace(data: NewFavoritePace): Promise<string> {
+    await tick();
+    const id = this.newId();
+    this.paces$.next([...this.paces$.value, { id, ...clone(data) }]);
+    return id;
+  }
+
+  async deletePace(id: string): Promise<void> {
+    await tick();
+    this.paces$.next(this.paces$.value.filter((p) => p.id !== id));
+  }
 
   async addRace(data: NewHyroxRace): Promise<string> {
     await tick();

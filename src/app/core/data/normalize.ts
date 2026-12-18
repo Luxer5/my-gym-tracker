@@ -1,5 +1,6 @@
 import {
   Exercise,
+  FavoritePace,
   HyroxRace,
   HyroxTest,
   LiftRecord,
@@ -72,6 +73,15 @@ export const toRunTest = (d: Raw): RunTest => ({
   powerW: numOrNull(d['powerW']),
   date: str(d['date']),
   note: str(d['note']),
+});
+
+export const toFavoritePace = (d: Raw): FavoritePace => ({
+  id: d.id,
+  name: str(d['name']),
+  unit: d['unit'] === 'kmh' ? 'kmh' : 'minkm',
+  // Un ritmo que no sea un número positivo no se puede convertir: queda en 0 (se ve 0:00 /km)
+  paceSec: Math.max(0, numOr(d['paceSec'], 0)),
+  createdAt: str(d['createdAt']),
 });
 
 export const toHyrox = (d: Raw): HyroxTest => ({

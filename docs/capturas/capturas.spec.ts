@@ -269,6 +269,13 @@ test.describe('README · escritorio', () => {
     await page.locator('#est-st-7').fill('350');
     await top(page);
     await shot('estimador', { full: true });
+
+    // Ritmos: una velocidad de cinta convertida, a punto de guardarse (favoritos de la demo)
+    await goTab(page, /Ritmos/);
+    await page.getByLabel('Velocidad').fill('13,5');
+    await page.getByLabel('Nombre (opcional)').fill('Series en cinta');
+    await top(page);
+    await shot('ritmos', { full: true });
   });
 });
 
@@ -299,5 +306,11 @@ test.describe('README · móvil', () => {
     await page.waitForTimeout(900);
     await top(page);
     await shot('movil-carrera');
+
+    await goTab(page, /Ritmos/);
+    await page.getByLabel('Minutos por km').fill('4');
+    await page.getByLabel('Segundos por km').fill('45');
+    await top(page);
+    await shot('movil-ritmos');
   });
 });

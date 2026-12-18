@@ -1995,6 +1995,176 @@ main {
   color: var(--text-2);
 }
 
+/* Ritmos: calculadora km/h ↔ min/km (dos campos enlazados), tiempos a ese ritmo y favoritos */
+.pace-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.pace-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0.75rem 1.25rem;
+}
+.pace-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* Cifras grandes, como las de las tarjetas, y sin las flechas de los campos numéricos */
+.pace-input {
+  min-height: 64px;
+  padding: 0.4rem 0.75rem;
+  font-family: var(--font-head);
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.pace-input::-webkit-outer-spin-button,
+.pace-input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.pace-input--kmh {
+  flex: 1;
+  min-width: 0;
+}
+.pace-input--part {
+  width: 4.5rem;
+  padding-inline: 0.25rem;
+  text-align: center;
+}
+.pace-colon {
+  font-family: var(--font-head);
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text-2);
+}
+.pace-unit {
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+/* Flechas de ida y vuelta entre los dos campos, centradas con ellos */
+.pace-link {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 18px;
+  color: var(--accent);
+}
+/* Siempre ocupa su línea: el aviso aparece sin mover lo de debajo */
+.pace-error {
+  min-height: 1.4em;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--bad);
+}
+.pace-save,
+.pace-saved {
+  margin-top: 0.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.pace-save {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.pace-save .form-group {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.pace-save .btn {
+  flex-shrink: 0;
+}
+.pace-saved {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--good);
+}
+.pace-detail {
+  margin-left: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+/* Favoritos: la fila entera pasa el ritmo a la calculadora; la ✕ lo borra */
+.fav-list {
+  display: grid;
+  gap: 0.6rem;
+}
+.fav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+.fav-item:hover {
+  border-color: var(--line-strong);
+}
+.fav-item.is-current {
+  border-color: rgba(212, 255, 63, 0.5);
+  background: var(--accent-soft);
+}
+.fav-load {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.15rem 1rem;
+  padding: 0.65rem 0.75rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fav-name {
+  grid-column: 1 / -1;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.fav-main {
+  font-family: var(--font-head);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.fav-sub {
+  font-size: 0.9rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Sin sitio para las dos columnas: los favoritos bajan debajo de la calculadora */
+@media (max-width: 900px) {
+  .pace-layout {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+}
+
 /* ── 14. MOVIMIENTO, PROFUNDIDAD Y DATOS ─────────────────────
    Capa de acabado: fondo con luz ambiental, profundidad de tarjetas, píldora de navegación,
    respuesta al pulsar, esqueletos de carga, comparación de carreras, zonas de entrenamiento y
@@ -2748,11 +2918,24 @@ main > :not(router-outlet) {
   .tab-btn {
     flex: 1;
     justify-content: center;
-    padding: 0.6rem 0.75rem;
+    gap: 0.35rem;
+    padding: 0.6rem 0.5rem;
     font-size: 0.9rem;
   }
   .tab-detail {
     display: none;
+  }
+  /* Calculadora de ritmos: los dos campos uno encima del otro, con las flechas en vertical */
+  .pace-fields {
+    grid-template-columns: 1fr;
+  }
+  .pace-link {
+    margin: 0 auto;
+    transform: rotate(90deg);
+  }
+  .pace-save {
+    flex-direction: column;
+    align-items: stretch;
   }
   .form-row {
     grid-template-columns: 1fr;
@@ -2826,6 +3009,13 @@ main > :not(router-outlet) {
     left: 1rem;
     right: 1rem;
     align-items: stretch;
+  }
+}
+
+/* Cuatro pestañas en un móvil estrecho: solo el nombre, sin el icono */
+@media (max-width: 440px) {
+  .tab-btn .icon {
+    display: none;
   }
 }
 

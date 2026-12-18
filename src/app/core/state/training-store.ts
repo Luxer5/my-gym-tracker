@@ -5,6 +5,7 @@ import { TrainingRepository } from '../data/training-repository';
 import {
   Exercise,
   ExerciseWithRecords,
+  FavoritePace,
   HyroxRace,
   HyroxTest,
   LiftRecord,
@@ -53,6 +54,10 @@ export class TrainingStore {
   /** Carreras HYROX importadas, de la más reciente a la más antigua */
   readonly races = signal<HyroxRace[]>([]);
   readonly racesLoaded = signal(false);
+
+  /** Ritmos favoritos de la calculadora, por fecha de alta */
+  readonly paces = signal<FavoritePace[]>([]);
+  readonly pacesLoaded = signal(false);
 
   private subs: Subscription[] = [];
   private readonly recordSubs = new Map<string, Subscription>();
@@ -115,6 +120,13 @@ export class TrainingStore {
         },
         error: onError,
       }),
+      this.repo.watchPaces().subscribe({
+        next: (list) => {
+          this.paces.set(list);
+          this.pacesLoaded.set(true);
+        },
+        error: onError,
+      }),
     );
   }
 
@@ -157,5 +169,7 @@ export class TrainingStore {
     this.hyroxLoaded.set(false);
     this.runTests.set([]);
     this.runTestsLoaded.set(false);
+    this.paces.set([]);
+    this.pacesLoaded.set(false);
   }
 }

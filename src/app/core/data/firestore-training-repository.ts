@@ -19,23 +19,28 @@ import { FIRESTORE } from '../firebase';
 import {
   Exercise,
   ExercisePatch,
+  FavoritePace,
   HyroxRace,
   HyroxTest,
   LiftRecord,
   NewExercise,
+  NewFavoritePace,
   NewHyroxRace,
   NewHyroxTest,
   NewLiftRecord,
   NewRunTest,
   RunTest,
 } from '../models';
-import { toExercise, toHyrox, toRace, toRecord, toRunTest } from './normalize';
+import { toExercise, toFavoritePace, toHyrox, toRace, toRecord, toRunTest } from './normalize';
 import { TrainingRepository } from './training-repository';
 
 /** Máximo de operaciones por lote de Firestore */
 const BATCH_LIMIT = 500;
 
-/** Datos del usuario en Firestore: users/{uid}/{exercises/{id}/records, hyrox, runTests, races} */
+/**
+ * Datos del usuario en Firestore:
+ * users/{uid}/{exercises/{id}/records, hyrox, runTests, races, paces}
+ */
 @Injectable()
 export class FirestoreTrainingRepository extends TrainingRepository {
   private readonly db = inject(FIRESTORE);
@@ -54,6 +59,8 @@ export class FirestoreTrainingRepository extends TrainingRepository {
   private runTestDoc = (id: string) => doc(this.db, 'users', this.auth.uid(), 'runTests', id);
   private racesCol = () => collection(this.db, 'users', this.auth.uid(), 'races');
   private raceDoc = (id: string) => doc(this.db, 'users', this.auth.uid(), 'races', id);
+  private pacesCol = () => collection(this.db, 'users', this.auth.uid(), 'paces');
+  private paceDoc = (id: string) => doc(this.db, 'users', this.auth.uid(), 'paces', id);
 
   private watch<T>(
     q: Query<DocumentData>,
@@ -82,6 +89,17 @@ export class FirestoreTrainingRepository extends TrainingRepository {
 
   watchRaces = (): Observable<HyroxRace[]> =>
     this.watch(query(this.racesCol(), orderBy('date', 'desc')), toRace);
+
+  watchPaces = (): Observable<FavoritePace[]> =>
+    this.watch(query(this.pacesCol(), orderBy('createdAt')), toFavoritePace);
+
+  async addPace(data: NewFavoritePace): Promise<string> {
+    return (await addDoc(this.pacesCol(), data)).id;
+  }
+
+  deletePace(id: string): Promise<void> {
+    return deleteDoc(this.paceDoc(id));
+  }
 
   async addRace(data: NewHyroxRace): Promise<string> {
     return (await addDoc(this.racesCol(), data)).id;

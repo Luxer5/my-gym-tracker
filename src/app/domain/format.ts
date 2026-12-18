@@ -71,6 +71,17 @@ export const fmtPace = (secPerKm: number): string => `${fmtMinSec(secPerKm)} /km
 export const fmtKmh = (kmh: number): string => `${kmh.toFixed(1).replace('.', ',')} km/h`;
 
 /**
+ * Velocidad tal como se escribió: con un decimal como fmtKmh (12 → 12,0 km/h) o con dos si los
+ * tiene (12,25 → 12,25 km/h), para no redondear lo que puso el usuario
+ */
+export const fmtKmhExact = (kmh: number): string => {
+  const tenths = Math.round(kmh * 100) / 10;
+  return Math.abs(tenths - Math.round(tenths)) < 1e-9
+    ? fmtKmh(kmh)
+    : `${kmh.toFixed(2).replace('.', ',')} km/h`;
+};
+
+/**
  * Duración escrita por el usuario → segundos. Admite «4:12», «04:12», «1:21:15», «00:04:12»,
  * con punto en vez de dos puntos («4.12») y décimas («4:12.3», se redondean). undefined si no vale.
  */

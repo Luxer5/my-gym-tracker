@@ -1,4 +1,4 @@
-import { Exercise, HyroxRace, HyroxTest, LiftRecord, RunTest } from '../models';
+import { Exercise, FavoritePace, HyroxRace, HyroxTest, LiftRecord, RunTest } from '../models';
 
 export interface DemoData {
   exercises: Exercise[];
@@ -7,6 +7,7 @@ export interface DemoData {
   hyrox: HyroxTest[];
   runTests: RunTest[];
   races: HyroxRace[];
+  paces: FavoritePace[];
 }
 
 /** Dos carreras ficticias de la misma división: la segunda, más rápida en casi todo */
@@ -148,4 +149,28 @@ export const demoData = (): DemoData => ({
     },
   ],
   races: structuredClone(DEMO_RACES),
+  // Dos escritos en min/km y uno en km/h (12,5 km/h = 288 s/km)
+  paces: [
+    {
+      id: 'p1',
+      name: 'Rodaje Z2',
+      unit: 'minkm',
+      paceSec: 345,
+      createdAt: '2026-08-01T08:00:00.000Z',
+    },
+    {
+      id: 'p2',
+      name: 'Cinta',
+      unit: 'kmh',
+      paceSec: 288,
+      createdAt: '2026-08-20T19:00:00.000Z',
+    },
+    {
+      id: 'p3',
+      name: 'Objetivo 10K',
+      unit: 'minkm',
+      paceSec: 270,
+      createdAt: '2026-09-05T07:30:00.000Z',
+    },
+  ],
 });

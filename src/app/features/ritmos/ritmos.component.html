@@ -1,0 +1,171 @@
+<section id="ritmos">
+  <div class="section-head">
+    <h1 class="section-title">Ritmos<small>De km/h a min/km y al revés</small></h1>
+  </div>
+
+  <div class="pace-layout">
+    <div class="pace-main">
+      <div class="chart-card pace-calc" id="pace-calc" #calc>
+        <div class="pace-fields">
+          <div class="pace-field">
+            <label class="form-label" for="pace-kmh">Velocidad</label>
+            <div class="pace-entry">
+              <input
+                class="form-input pace-input pace-input--kmh"
+                id="pace-kmh"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="12"
+                [value]="form().kmh"
+                (input)="edit({ kmh: val($event) })"
+              />
+              <span class="pace-unit">km/h</span>
+            </div>
+          </div>
+
+          <svg class="pace-link" appIcon="compare"></svg>
+
+          <div class="pace-field" role="group" aria-labelledby="pace-label">
+            <span class="form-label" id="pace-label">Ritmo</span>
+            <div class="pace-entry">
+              <label class="visually-hidden" for="pace-min">Minutos por km</label>
+              <input
+                class="form-input pace-input pace-input--part"
+                id="pace-min"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                placeholder="5"
+                [value]="form().min"
+                (input)="edit({ min: val($event) })"
+              />
+              <span class="pace-colon" aria-hidden="true">:</span>
+              <label class="visually-hidden" for="pace-sec">Segundos por km</label>
+              <input
+                class="form-input pace-input pace-input--part"
+                id="pace-sec"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                max="59"
+                placeholder="00"
+                [value]="form().sec"
+                (input)="edit({ sec: val($event) })"
+              />
+              <span class="pace-unit">/km</span>
+            </div>
+          </div>
+        </div>
+        <p class="pace-error" id="pace-error" role="status">{{ error() }}</p>
+
+        @if (current(); as f) {
+          <p class="pace-saved" id="pace-saved">
+            <svg appIcon="check"></svg>
+            @if (f.name) {
+              Guardado en favoritos como «{{ f.name }}»
+            } @else {
+              Guardado en favoritos
+            }
+          </p>
+        } @else {
+          <form class="pace-save" id="pace-save" novalidate (submit)="save($event)">
+            <div class="form-group">
+              <label class="form-label" for="pace-name">Nombre (opcional)</label>
+              <input
+                class="form-input"
+                id="pace-name"
+                maxlength="100"
+                autocomplete="off"
+                placeholder="Rodaje Z2, objetivo 10K…"
+                [value]="name()"
+                (input)="name.set(val($event))"
+              />
+            </div>
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              <svg appIcon="bookmark"></svg> Guardar en favoritos
+            </button>
+          </form>
+        }
+      </div>
+
+      <div class="chart-card pace-splits" id="pace-splits">
+        <div class="chart-head">
+          <h2 class="chart-title">Tiempos a este ritmo</h2>
+          @if (pace(); as p) {
+            <span class="chart-note">{{ p | pace }} · {{ kmh(p) }}</span>
+          }
+        </div>
+        @if (splits().length) {
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Distancia</th>
+                <th scope="col" class="num">Tiempo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of splits(); track s.label) {
+                <tr>
+                  <th scope="row">
+                    {{ s.label }}
+                    @if (s.detail) {
+                      <span class="pace-detail">{{ s.detail }}</span>
+                    }
+                  </th>
+                  <td class="num">{{ s.sec | dur }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="run-hint">Escribe una velocidad o un ritmo para ver los tiempos.</p>
+        }
+      </div>
+    </div>
+
+    <section class="pace-favs" id="pace-favs" aria-labelledby="pace-favs-title">
+      <div class="block-head">
+        <h2 class="block-title" id="pace-favs-title">Favoritos</h2>
+        <p class="block-note">Toca uno para pasarlo a la calculadora</p>
+      </div>
+      @if (!store.pacesLoaded()) {
+        <app-skeleton [count]="2" />
+      } @else if (favorites().length) {
+        <ul class="fav-list stagger">
+          @for (f of favorites(); track f.id) {
+            @let v = values(f);
+            @let isCurrent = f.id === current()?.id;
+            <li class="fav-item" [class.is-current]="isCurrent">
+              <button
+                type="button"
+                class="fav-load"
+                [attr.aria-label]="'Usar ' + (f.name ? f.name + ': ' : '') + v.main + ' = ' + v.sub"
+                [attr.aria-current]="isCurrent ? 'true' : null"
+                (click)="load(f)"
+              >
+                @if (f.name) {
+                  <span class="fav-name">{{ f.name }}</span>
+                }
+                <span class="fav-main">{{ v.main }}</span>
+                <span class="fav-sub">{{ v.sub }}</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger"
+                [attr.aria-label]="'Eliminar favorito ' + (f.name || v.main)"
+                (click)="remove(f)"
+              >
+                <svg appIcon="x"></svg>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state icon="bookmark"
+          >Guarda los ritmos que más uses para tenerlos a mano.</app-empty-state
+        >
+      }
+    </section>
+  </div>
+</section>

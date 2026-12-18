@@ -37,5 +37,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/carreras/race-detail.component').then((m) => m.RaceDetailComponent),
   },
+  {
+    path: 'ritmos',
+    title: 'Ritmos',
+    loadComponent: () =>
+      import('./features/ritmos/ritmos.component').then((m) => m.RitmosComponent),
+  },
   { path: '**', redirectTo: 'gym' },
 ];

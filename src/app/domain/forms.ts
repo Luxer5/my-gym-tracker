@@ -3,9 +3,11 @@ import {
   Exercise,
   ExercisePatch,
   NewExercise,
+  NewFavoritePace,
   NewHyroxTest,
   NewLiftRecord,
   NewRunTest,
+  PaceUnit,
   RECORD_TYPES,
   RecordType,
   RunTestKind,
@@ -14,6 +16,16 @@ import {
 } from '../core/models';
 import { num, todayIso } from './format';
 import { CUSTOM_STATION, HYROX_STATIONS, stationConfig } from './hyrox';
+import {
+  KMH_MAX,
+  KMH_MIN,
+  PACE_MAX_SEC,
+  PACE_MIN_SEC,
+  kmhText,
+  kmhToPace,
+  paceParts,
+  paceToKmh,
+} from './paces';
 
 /** Resultado de validar un formulario: los datos listos para guardar o el mensaje de error */
 export type FormResult<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -232,4 +244,93 @@ export function formToRunTest(f: RunTestForm, now: Date = new Date()): FormResul
       ...base,
     },
   };
+}
+
+// ── Calculadora de ritmos (y favoritos) ──
+
+export interface PaceForm {
+  /** Campo de partida: el último que se escribió; el otro es su conversión */
+  unit: PaceUnit;
+  /** Velocidad en km/h (admite coma decimal) */
+  kmh: string;
+  /** Ritmo por km: minutos y segundos */
+  min: string;
+  sec: string;
+}
+
+/** Calculadora con un ritmo (s/km) escrito en una unidad y su conversión en la otra */
+export const paceToForm = (unit: PaceUnit, paceSec: number): PaceForm => ({
+  unit,
+  kmh: kmhText(paceToKmh(paceSec)),
+  ...paceParts(paceSec),
+});
+
+/** Al abrir la calculadora: 5:00 /km = 12 km/h */
+export const defaultPaceForm = (): PaceForm => paceToForm('minkm', 300);
+
+/** Minutos o segundos escritos: vacío cuenta como 0; undefined si no es un entero ≥ 0 */
+const wholeOrZero = (text: string): number | undefined => {
+  const v = text.trim() ? num(text) : 0;
+  return v !== undefined && Number.isInteger(v) && v >= 0 ? v : undefined;
+};
+
+/**
+ * Ritmo (s/km) del campo de partida; null si está vacío. Sin límites de rango: la calculadora
+ * convierte cualquier valor y los límites se aplican al guardar.
+ */
+export function readPace(f: PaceForm): FormResult<number | null> {
+  if (f.unit === 'kmh') {
+    if (!f.kmh.trim()) return { ok: true, data: null };
+    const kmh = num(f.kmh);
+    if (kmh === undefined || kmh <= 0) return fail('La velocidad no es válida.');
+    return { ok: true, data: kmhToPace(kmh) };
+  }
+  if (!f.min.trim() && !f.sec.trim()) return { ok: true, data: null };
+  const min = wholeOrZero(f.min);
+  const sec = wholeOrZero(f.sec);
+  if (min === undefined || sec === undefined) return fail('El ritmo no es válido.');
+  if (sec > 59) return fail('Los segundos van de 0 a 59.');
+  if (!min && !sec) return fail('El ritmo no es válido.');
+  return { ok: true, data: min * 60 + sec };
+}
+
+/**
+ * Lo que se escribe en un campo de la calculadora: ese campo pasa a ser el de partida y el otro se
+ * rellena con la conversión (o se vacía si lo escrito no se puede convertir)
+ */
+export function editPaceForm(
+  f: PaceForm,
+  patch: Partial<Pick<PaceForm, 'kmh' | 'min' | 'sec'>>,
+): PaceForm {
+  const unit: PaceUnit = 'kmh' in patch ? 'kmh' : 'minkm';
+  const next: PaceForm = { ...f, ...patch, unit };
+  const res = readPace(next);
+  const paceSec = res.ok ? res.data : null;
+  if (unit === 'kmh') return { ...next, ...(paceSec ? paceParts(paceSec) : { min: '', sec: '' }) };
+  return { ...next, kmh: paceSec ? kmhText(paceToKmh(paceSec)) : '' };
+}
+
+/** Nombre de un favorito: el mismo límite que el resto de nombres (y que las reglas) */
+const PACE_NAME_MAX = 100;
+
+export function formToFavoritePace(
+  f: PaceForm,
+  name: string,
+  now: Date = new Date(),
+): FormResult<NewFavoritePace> {
+  const res = readPace(f);
+  if (!res.ok) return res;
+  const paceSec = res.data;
+  if (paceSec === null)
+    return fail(f.unit === 'kmh' ? 'Escribe la velocidad.' : 'Escribe el ritmo.');
+  if (paceSec < PACE_MIN_SEC || paceSec > PACE_MAX_SEC)
+    return fail(
+      f.unit === 'kmh'
+        ? `La velocidad va de ${KMH_MIN} a ${KMH_MAX} km/h.`
+        : 'El ritmo va de 1:30 a 30:00 /km.',
+    );
+  const n = name.trim();
+  if (n.length > PACE_NAME_MAX)
+    return fail(`El nombre no puede pasar de ${PACE_NAME_MAX} caracteres.`);
+  return { ok: true, data: { name: n, unit: f.unit, paceSec, createdAt: now.toISOString() } };
 }

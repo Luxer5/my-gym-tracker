@@ -5,6 +5,7 @@ import {
   fmtDuration,
   fmtGap,
   fmtKmh,
+  fmtKmhExact,
   fmtMinSec,
   fmtPace,
   fmtSplit500,
@@ -72,6 +73,12 @@ describe('format', () => {
     expect(fmtMinSec(59.6)).toBe('1:00');
     expect(fmtKmh(14)).toBe('14,0 km/h');
     expect(fmtKmh(13.333)).toBe('13,3 km/h');
+    // Tal como se escribió: uno o dos decimales
+    expect(fmtKmhExact(12)).toBe('12,0 km/h');
+    expect(fmtKmhExact(12.5)).toBe('12,5 km/h');
+    expect(fmtKmhExact(12.25)).toBe('12,25 km/h');
+    expect(fmtKmhExact(3600 / (3600 / 24.1))).toBe('24,1 km/h');
+    expect(fmtKmhExact(3600 / 277)).toBe('13,0 km/h');
   });
 
   it('fmtPace', () => {

@@ -50,9 +50,10 @@ service cloud.firestore {
       allow read, delete: if isOwner(uid);
     }
 
-    // Ejercicios, tests Hyrox, tests de carrera y carreras
+    // Ejercicios, tests Hyrox, tests de carrera, carreras y ritmos favoritos (name, unit, paceSec
+    // y createdAt ya tienen su límite en docOk)
     match /users/{uid}/{col}/{id} {
-      allow create, update: if col in ['exercises', 'hyrox', 'runTests', 'races']
+      allow create, update: if col in ['exercises', 'hyrox', 'runTests', 'races', 'paces']
         && canWrite(uid, id);
     }
 

@@ -1,4 +1,4 @@
-import { toExercise, toHyrox, toRace, toRecord, toRunTest } from './normalize';
+import { toExercise, toFavoritePace, toHyrox, toRace, toRecord, toRunTest } from './normalize';
 
 describe('normalize', () => {
   it('races: always 8 laps and 8 stations; wrong values become empty', () => {
@@ -77,5 +77,24 @@ describe('normalize', () => {
       note: '',
     });
     expect(toRunTest({ id: 'u', kind: 'cooper', distanceM: 1400 }).kind).toBe('vam');
+  });
+
+  it('favourite paces: unknown unit → min/km; a pace that is not a positive number → 0', () => {
+    const cinta = {
+      id: 'p',
+      name: 'Cinta',
+      unit: 'kmh',
+      paceSec: 288,
+      createdAt: '2026-08-20T19:00:00.000Z',
+    } as const;
+    expect(toFavoritePace(cinta)).toEqual(cinta);
+    expect(toFavoritePace({ id: 'q', unit: 'mph', paceSec: '300' })).toEqual({
+      id: 'q',
+      name: '',
+      unit: 'minkm',
+      paceSec: 0,
+      createdAt: '',
+    });
+    expect(toFavoritePace({ id: 'r', paceSec: -5 }).paceSec).toBe(0);
   });
 });

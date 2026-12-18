@@ -19,6 +19,7 @@ describe('TrainingStore', () => {
     expect(ex.map((e) => e.name)).toEqual(['Sentadilla', 'Press banca', 'Dominadas lastradas']);
     expect(ex[0].records.map((r) => r.id)).toEqual(['r1', 'r2', 'r3']);
     expect(ctx.store.hyrox()).toHaveLength(4);
+    expect(ctx.store.paces().map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
     expect(ctx.store.exercise('e2')?.records).toHaveLength(2);
   });
 
@@ -66,6 +67,8 @@ describe('TrainingStore', () => {
     expect(ctx.store.exercisesLoaded()).toBe(false);
     expect(ctx.store.hyroxLoaded()).toBe(false);
     expect(ctx.store.runTestsLoaded()).toBe(false);
+    expect(ctx.store.paces()).toEqual([]);
+    expect(ctx.store.pacesLoaded()).toBe(false);
   });
 });
 

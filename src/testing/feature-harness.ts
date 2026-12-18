@@ -91,11 +91,18 @@ export async function until(cond: () => boolean, turns = 100): Promise<void> {
   if (!cond()) throw new Error('La condición no llegó a cumplirse');
 }
 
-/** Espera a que la sesión esté lista y los datos (ejercicios, Hyrox, tests de carrera y carreras) cargados */
+/**
+ * Espera a que la sesión esté lista y los datos (ejercicios, Hyrox, tests de carrera, carreras y
+ * ritmos favoritos) cargados
+ */
 export async function waitForData(store: TrainingStore): Promise<void> {
   TestBed.inject(AuthGateway);
   const loaded = () =>
-    store.exercisesLoaded() && store.hyroxLoaded() && store.runTestsLoaded() && store.racesLoaded();
+    store.exercisesLoaded() &&
+    store.hyroxLoaded() &&
+    store.runTestsLoaded() &&
+    store.racesLoaded() &&
+    store.pacesLoaded();
   for (let i = 0; i < 50 && !loaded(); i++) await settle(1);
   if (!store.exercisesLoaded()) throw new Error('Los datos no llegaron a cargarse');
   await settle();
