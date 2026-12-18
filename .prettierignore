@@ -4,3 +4,12 @@ dist/
 coverage/
 playwright-report/
 .angular/
+
+# Skills de diseño de terceros: se guardan tal cual vienen (las propias sí se formatean)
+.claude/skills/banner-design/
+.claude/skills/brand/
+.claude/skills/design/
+.claude/skills/design-system/
+.claude/skills/slides/
+.claude/skills/ui-styling/
+.claude/skills/ui-ux-pro-max/
