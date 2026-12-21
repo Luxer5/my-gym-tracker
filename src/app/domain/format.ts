@@ -74,6 +74,10 @@ export const fmtMinSec = (totalSec: number): string => {
   return `${Math.floor(s / 60)}:${pad(s % 60)}`;
 };
 
+/** Tiempo de carrera tal como se dice: 4:22, 58:03 y, a partir de una hora, 1:21:15 */
+export const fmtClock = (totalSec: number): string =>
+  Math.round(totalSec) < 3600 ? fmtMinSec(totalSec) : fmtDuration(totalSec);
+
 /** Ritmo por kilómetro: 271 s → 4:31 /km */
 export const fmtPace = (secPerKm: number): string => `${fmtMinSec(secPerKm)} /km`;
 

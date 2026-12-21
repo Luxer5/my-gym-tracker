@@ -31,6 +31,16 @@ describe('RaceActions', () => {
     expect(ctx.status).toHaveBeenLastCalledWith('HYROX Barcelona · 1:19:25 guardada ✓', true);
   });
 
+  it('remembers the beaten race until it is celebrated', async () => {
+    const id = await svc.save(form());
+    expect(svc.record()).toMatchObject({ id, previous: { event: 'HYROX Madrid' } });
+    svc.celebrated();
+    expect(svc.record()).toBeNull();
+    // Más lenta que la mejor: no hay nada que celebrar
+    await svc.save({ ...form(), total: '1:30:00', roxzone: '17:00' });
+    expect(svc.record()).toBeNull();
+  });
+
   it('validates before writing', async () => {
     const add = vi.spyOn(ctx.repo, 'addRace');
     expect(await svc.save({ ...form(), event: '' })).toBeNull();

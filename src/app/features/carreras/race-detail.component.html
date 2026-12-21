@@ -1,302 +1,203 @@
 <section id="race-detail">
-  <a class="back-link" routerLink="/carreras">← Carreras</a>
-
-  @if (race(); as r) {
-    @let s = stats()!;
-    @let o = other();
-    @let d = tileDelta();
-    <div class="section-head">
-      <h1 class="section-title">
-        {{ r.event }}
-        <small>
-          {{ r.date | fdmy }} · {{ r.division }}
-          @if (r.ageGroup) {
-            · {{ r.ageGroup }}
-          }
-          @if (r.athlete) {
-            · {{ r.athlete }}
-          }
-        </small>
-      </h1>
-      <div class="head-actions">
+  <div class="race-top">
+    <a class="back-link" routerLink="/carreras"><svg appIcon="back"></svg>Carreras</a>
+    @if (race(); as r) {
+      <div class="race-tools">
         <a
-          class="btn btn-primary btn-sm"
+          class="btn btn-ghost btn-sm"
           routerLink="/carreras/estimador"
           [queryParams]="{ base: r.id }"
           ><svg appIcon="timer"></svg> Estimar desde aquí</a
         >
-        <button type="button" class="btn btn-ghost btn-sm" (click)="remove()">Eliminar</button>
-      </div>
-    </div>
-
-    @if (others().length) {
-      <div class="compare-bar" id="compare-bar">
-        <label class="compare-label" for="compare-with"
-          ><svg appIcon="compare"></svg> Comparar con</label
+        <button
+          type="button"
+          class="btn-icon btn-icon--danger"
+          aria-label="Eliminar carrera"
+          title="Eliminar carrera"
+          (click)="remove()"
         >
-        <select class="form-select" id="compare-with" (change)="selectOther($event)">
-          <option value="" [selected]="!compareId()">Sin comparar</option>
-          @for (x of others(); track x.id) {
-            <option [value]="x.id" [selected]="x.id === compareId()">
-              {{ x.event }} · {{ x.date | fdmy }} · {{ x.totalSec | dur }}
-            </option>
-          }
-        </select>
-        @if (o) {
-          <span class="compare-key"
-            ><span class="key-hollow" aria-hidden="true"></span> {{ short(o.event) }} en las
-            gráficas</span
-          >
-        }
+          <svg appIcon="trash"></svg>
+        </button>
       </div>
     }
+  </div>
 
-    <div class="race-hero">
-      <div class="hero-time">
-        <span class="hero-label">Tiempo oficial</span>
-        <span
-          class="hero-value"
-          id="race-total"
-          [appCountUp]="r.totalSec"
-          [countFormat]="fmtDuration"
-        ></span>
-        @if (o && totalDelta() !== null) {
-          <span
-            class="hero-delta"
-            [class.hero-delta--good]="totalDelta()! < 0"
-            [class.hero-delta--bad]="totalDelta()! > 0"
-          >
-            {{ totalDelta() | gap }} que {{ o.event }}
-          </span>
-        }
+  @if (race(); as r) {
+    @let s = stats()!;
+    @let o = other();
+    <header class="race-head">
+      <h1 class="section-title">{{ r.event }}</h1>
+      <p class="section-sub" id="race-sub">{{ subtitle() }}</p>
+    </header>
+
+    <dl class="race-facts" id="race-facts">
+      <div>
+        <dt>Tiempo oficial</dt>
+        <dd>
+          <span id="race-total">{{ r.totalSec | clock }}</span>
+          @if (o) {
+            <span
+              class="race-facts-delta"
+              id="race-delta"
+              [class.delta-good]="totalDelta()! < 0"
+              [class.delta-bad]="totalDelta()! > 0"
+              >{{ totalDelta() | gap }} que {{ short(o.event) }}</span
+            >
+          }
+        </dd>
       </div>
-      <div class="stat-tiles" id="race-kpis">
-        <div class="stat-tile">
-          <span class="stat-label">Posición división</span>
-          <span class="stat-value">{{ r.rankOverall ? '#' + r.rankOverall : '—' }}</span>
+      @if (r.rankOverall) {
+        <div>
+          <dt>Puesto en la división</dt>
+          <dd>{{ r.rankOverall }}</dd>
         </div>
-        <div class="stat-tile">
-          <span class="stat-label">Grupo de edad</span>
-          <span class="stat-value">{{ r.rankAgeGroup ? '#' + r.rankAgeGroup : '—' }}</span>
-          @if (r.ageGroup) {
-            <span class="stat-sub">{{ r.ageGroup }}</span>
-          }
+      }
+      @if (r.rankAgeGroup) {
+        <div>
+          <dt>En tu grupo de edad</dt>
+          <dd>{{ r.rankAgeGroup }}</dd>
         </div>
-        <div class="stat-tile">
-          <span class="stat-label">Running</span>
-          <span class="stat-value">{{ s.run | dur }}</span>
-          <span class="stat-sub">{{ s.pace | pace }}</span>
-          @if (d) {
-            <span class="stat-delta" [class.delta-good]="d.run < 0" [class.delta-bad]="d.run > 0">{{
-              d.run | delta
-            }}</span>
-          }
-        </div>
-        <div class="stat-tile">
-          <span class="stat-label">Estaciones</span>
-          <span class="stat-value">{{ s.stations | dur }}</span>
-          @if (d) {
-            <span
-              class="stat-delta"
-              [class.delta-good]="d.stations < 0"
-              [class.delta-bad]="d.stations > 0"
-              >{{ d.stations | delta }}</span
-            >
-          }
-        </div>
-        <div class="stat-tile">
-          <span class="stat-label">Roxzone</span>
-          <span class="stat-value">{{ s.roxzone | mmss }}</span>
-          <span class="stat-sub">{{ s.roxzoneShare }} % del total</span>
-          @if (d) {
-            <span
-              class="stat-delta"
-              [class.delta-good]="d.roxzone < 0"
-              [class.delta-bad]="d.roxzone > 0"
-              >{{ d.roxzone | delta }}</span
-            >
-          }
-        </div>
-        <div class="stat-tile">
-          <span class="stat-label">Mejor vuelta</span>
-          <span class="stat-value">{{ s.best.sec | mmss }}</span>
-          <span class="stat-sub">km {{ s.best.index + 1 }} · peor km {{ s.worst.index + 1 }}</span>
-          @if (d) {
-            <span
-              class="stat-delta"
-              [class.delta-good]="d.best < 0"
-              [class.delta-bad]="d.best > 0"
-              >{{ d.best | delta }}</span
-            >
-          }
-        </div>
-      </div>
-    </div>
+      }
+    </dl>
+
+    <app-race-replay [race]="r" [other]="o" [hold]="!!beaten()">
+      @if (others().length) {
+        <span class="replay-key-item">
+          <span class="key-rival" aria-hidden="true"></span>
+          <label class="visually-hidden" for="compare-with">Comparar con</label>
+          <select class="rig-select" id="compare-with" (change)="selectOther($event)">
+            <option value="" [selected]="!compareId()">Sin comparar</option>
+            @for (x of others(); track x.id) {
+              <option [value]="x.id" [selected]="x.id === compareId()">
+                {{ short(x.event) }}, {{ x.totalSec | clock }} · {{ x.date | fday }}
+              </option>
+            }
+          </select>
+        </span>
+      }
+    </app-race-replay>
 
     <div class="chart-card" id="race-breakdown">
-      <div class="chart-head">
-        <h2 class="chart-title">Dónde se va el tiempo</h2>
-      </div>
-      <app-segmented-bar [parts]="parts()" />
-    </div>
-
-    <div class="chart-card" id="race-splits">
-      <div class="chart-head">
-        <h2 class="chart-title">Tramo a tramo</h2>
-        <span class="chart-note">8 × (1 km de running + estación)</span>
-      </div>
-      <div class="chart-box">
-        <canvas
-          [appChart]="splitsConfig()"
-          aria-label="Tiempo de cada tramo de la carrera"
-        ></canvas>
-      </div>
-      <details class="table-toggle">
-        <summary>Ver la tabla</summary>
-        <table class="data-table" id="race-splits-table">
-          <thead>
-            <tr>
-              <th scope="col">Tramo</th>
-              <th scope="col" class="num">Tiempo</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (seg of segments(); track $index) {
-              <tr [class.row-station]="seg.kind === 'station'">
-                <th scope="row">{{ seg.label }}</th>
-                <td class="num">{{ seg.sec | mmss }}</td>
-              </tr>
+      <h2 class="chart-title">Dónde se va el tiempo</h2>
+      <app-segmented-bar [parts]="parts()" [legend]="false" />
+      <ul class="blocks">
+        @for (b of blocks(); track b.label) {
+          <li class="block">
+            <span class="block-label"
+              ><span class="swatch" [style.background]="b.color" aria-hidden="true"></span
+              >{{ b.label }}</span
+            >
+            <span class="block-val">{{ b.text }}</span>
+            <span class="block-sub">{{ b.sub }}</span>
+            @if (b.delta !== null) {
+              <span
+                class="stat-delta"
+                [class.delta-good]="b.delta < 0"
+                [class.delta-bad]="b.delta > 0"
+                >{{ b.delta | delta }}</span
+              >
             }
-            <tr>
-              <th scope="row">Roxzone</th>
-              <td class="num">{{ s.roxzone | mmss }}</td>
-            </tr>
-            <tr class="row-total">
-              <th scope="row">Total</th>
-              <td class="num">{{ r.totalSec | dur }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </details>
+          </li>
+        }
+      </ul>
     </div>
 
-    <div class="chart-grid">
+    <div class="chart-grid chart-grid--pair">
       <div class="chart-card" id="race-laps">
         <div class="chart-head">
           <h2 class="chart-title">Ritmo de running</h2>
-          <span class="chart-note">Cada vuelta de 1 km</span>
+          <span class="chart-note">Cada kilómetro · media {{ s.pace | pace }}</span>
         </div>
         <div class="chart-box chart-box--md">
-          <canvas [appChart]="lapsConfig()" aria-label="Tiempo de cada vuelta de 1 km"></canvas>
+          <canvas [appChart]="lapsConfig()" [attr.aria-label]="lapsLabel()"></canvas>
         </div>
       </div>
-      <div class="chart-card" id="race-insights">
-        <div class="chart-head">
-          <h2 class="chart-title"><svg appIcon="lightbulb"></svg> Conclusiones</h2>
+
+      @if (o && gapConfig(); as g) {
+        <div class="chart-card" id="race-gap">
+          <div class="chart-head">
+            <h2 class="chart-title">Ventaja acumulada</h2>
+            <span class="chart-note">Sobre {{ short(o.event) }}, al acabar cada tramo</span>
+          </div>
+          <div class="chart-box chart-box--md">
+            <canvas
+              [appChart]="g"
+              [attr.aria-label]="'Ventaja acumulada tramo a tramo sobre ' + o.event"
+            ></canvas>
+          </div>
         </div>
-        <ul class="insights">
-          @for (line of insights(); track line) {
-            <li>{{ line }}</li>
+      }
+
+      @if (o && deltaConfig(); as cfg) {
+        <div class="chart-card" id="race-compare">
+          <div class="chart-head">
+            <h2 class="chart-title">Diferencia por tramo</h2>
+            <span class="chart-note">De lo que más ganaste a lo que menos</span>
+          </div>
+          <div class="chart-box chart-box--tall">
+            <canvas
+              [appChart]="cfg"
+              [attr.aria-label]="'Diferencia de tiempo con ' + o.event + ' en cada tramo'"
+            ></canvas>
+          </div>
+        </div>
+      }
+
+      <div class="chart-stack">
+        <div class="chart-card" id="race-insights">
+          <h2 class="chart-title">Conclusiones</h2>
+          <ul class="insights">
+            @for (line of insights(); track line) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+          @if (r.note) {
+            <p class="race-note">«{{ r.note }}»</p>
           }
-        </ul>
-        @if (r.note) {
-          <p class="race-note">«{{ r.note }}»</p>
+        </div>
+
+        @if (training().length) {
+          <div class="chart-card" id="race-training">
+            <h2 class="chart-title">Frente a tus tests</h2>
+            <p class="chart-note">La misma distancia, en carrera y en la pestaña Hyrox</p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Tramo</th>
+                  <th scope="col" class="num">Carrera</th>
+                  <th scope="col" class="num">Mejor test</th>
+                  <th scope="col" class="num">Diferencia</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of training(); track t.label) {
+                  <tr>
+                    <th scope="row">
+                      {{ t.label }}
+                      <small class="cell-note">{{ t.detail }}</small>
+                    </th>
+                    <td class="num">{{ t.raceSec | clock }}</td>
+                    <td class="num">
+                      {{ t.trainingSec | clock }}
+                      <small class="cell-note">{{ t.trainingDate | fday }}</small>
+                    </td>
+                    <td class="num">{{ t.raceSec - t.trainingSec | delta }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         }
       </div>
     </div>
 
-    @if (o && gapConfig(); as g) {
-      <div class="chart-card" id="race-gap">
-        <div class="chart-head">
-          <h2 class="chart-title">Ventaja acumulada</h2>
-          <span class="chart-note"
-            >Frente a {{ o.event }} · por encima del cero vas por delante</span
-          >
-        </div>
-        <div class="chart-box">
-          <canvas
-            [appChart]="g"
-            [attr.aria-label]="'Ventaja acumulada tramo a tramo frente a ' + o.event"
-          ></canvas>
-        </div>
-      </div>
-    }
-
-    @if (o && deltaConfig(); as cfg) {
-      <div class="chart-card" id="race-compare">
-        <div class="chart-head">
-          <h2 class="chart-title">Diferencia por tramo</h2>
-          <span class="chart-note">Frente a {{ o.event }} · {{ totalDelta() | gap }} en total</span>
-        </div>
-        <div class="chart-box chart-box--tall">
-          <canvas [appChart]="cfg" aria-label="Diferencia de tiempo en cada tramo"></canvas>
-        </div>
-        <details class="table-toggle">
-          <summary>Ver la tabla</summary>
-          <table class="data-table" id="race-compare-table">
-            <thead>
-              <tr>
-                <th scope="col">Tramo</th>
-                <th scope="col" class="num">{{ r.event }}</th>
-                <th scope="col" class="num">{{ o.event }}</th>
-                <th scope="col" class="num">Diferencia</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of comparison(); track row.label + $index) {
-                <tr [class.row-total]="row.kind === 'total'">
-                  <th scope="row">{{ row.label }}</th>
-                  <td class="num">{{ row.sec | dur }}</td>
-                  <td class="num">{{ row.otherSec | dur }}</td>
-                  <td
-                    class="num"
-                    [class.delta-good]="row.delta < 0"
-                    [class.delta-bad]="row.delta > 0"
-                  >
-                    {{ row.delta | delta }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </details>
-      </div>
-    }
-
-    @if (training().length) {
-      <div class="chart-card" id="race-training">
-        <div class="chart-head">
-          <h2 class="chart-title">Carrera frente a entrenamiento</h2>
-          <span class="chart-note"
-            >Tus mejores tests de la pestaña Hyrox en la misma distancia</span
-          >
-        </div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th scope="col">Tramo</th>
-              <th scope="col" class="num">Carrera</th>
-              <th scope="col" class="num">Mejor test</th>
-              <th scope="col" class="num">Diferencia</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (t of training(); track t.label) {
-              <tr>
-                <th scope="row">
-                  {{ t.label }} <small class="muted">{{ t.detail }}</small>
-                </th>
-                <td class="num">{{ t.raceSec | mmss }}</td>
-                <td class="num">
-                  {{ t.trainingSec | mmss }}
-                  <small class="muted">{{ t.trainingDate | fdmy }}</small>
-                </td>
-                <td class="num">{{ t.raceSec - t.trainingSec | delta }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+    @if (beaten(); as previous) {
+      <app-race-record
+        [race]="r"
+        [previous]="previous"
+        [races]="store.races()"
+        (closed)="actions.celebrated()"
+      />
     }
   } @else if (store.racesLoaded()) {
     <app-empty-state icon="flag"

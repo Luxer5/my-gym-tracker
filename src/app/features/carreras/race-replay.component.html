@@ -1,0 +1,151 @@
+@let o = other();
+<section class="replay" id="race-replay" aria-labelledby="replay-title">
+  <h2 class="visually-hidden" id="replay-title">Repetición de la carrera</h2>
+
+  <div class="replay-head">
+    <div class="replay-now">
+      <p class="replay-where">
+        {{ short(race().event) }}: <strong>{{ where() }}</strong>
+      </p>
+      <p class="replay-clock" [style.--k]="k()">{{ clock() }}</p>
+    </div>
+    @if (o) {
+      <div class="replay-rival">
+        <p class="replay-where">
+          {{ short(o.event) }} iba por: <strong>{{ rivalWhere() }}</strong>
+        </p>
+        <p class="replay-lead">
+          <span class="replay-lead-val">{{ leadText() }}</span>&ngsp;{{ leadWord() }}
+        </p>
+      </div>
+    }
+    <button type="button" class="btn btn-primary replay-play" (click)="toggle()">
+      <svg [appIcon]="playing() ? 'pause' : 'play'"></svg>
+      {{ playing() ? 'Pausar' : atEnd() ? 'Repetir la carrera' : 'Seguir' }}
+    </button>
+  </div>
+
+  <div class="replay-key">
+    <span class="replay-key-item"
+      ><span class="key-mine" aria-hidden="true"></span>{{ short(race().event) }},
+      {{ race().totalSec | clock }}</span
+    >
+    <ng-content />
+  </div>
+
+  <div
+    class="replay-chart"
+    [style.--p]="place()"
+    [style.--g]="rivalPlace()"
+    [style.--top]="scale().top"
+    [style.--run-top]="scale().run"
+    [style.--station-top]="scale().station"
+  >
+    <div class="replay-cols replay-cols--runs" aria-hidden="true">
+      @for (b of runs(); track b.leg) {
+        <div
+          class="replay-col"
+          [style.--leg]="b.leg"
+          [style.--sec]="b.sec"
+          [style.--rival]="b.rival"
+        >
+          <span class="replay-slot"></span>
+          <span class="replay-bar"></span>
+          @if (o) {
+            <span class="replay-ghost"></span>
+          }
+          <span class="replay-label"
+            >{{ b.text }}
+            @if (b.delta !== null) {
+              <small [class.delta-good]="b.delta < 0" [class.delta-bad]="b.delta > 0">{{
+                b.deltaText
+              }}</small>
+            }
+          </span>
+        </div>
+      }
+    </div>
+
+    <div class="replay-line">
+      <input
+        class="replay-range"
+        type="range"
+        min="0"
+        [max]="legs"
+        step="0.1"
+        [value]="place()"
+        aria-label="Momento de la carrera"
+        [attr.aria-valuetext]="spoken()"
+        (input)="scrub($event)"
+      />
+      <span class="replay-dot" aria-hidden="true"></span>
+      @if (o) {
+        <span class="replay-dot replay-dot--rival" aria-hidden="true"></span>
+      }
+    </div>
+
+    <div class="replay-cols replay-cols--stations" aria-hidden="true">
+      @for (b of stations(); track b.leg; let i = $index) {
+        <div
+          class="replay-col"
+          [style.--leg]="b.leg"
+          [style.--sec]="b.sec"
+          [style.--rival]="b.rival"
+        >
+          <span class="replay-slot"></span>
+          <span class="replay-bar"></span>
+          @if (o) {
+            <span class="replay-ghost"></span>
+          }
+          <span class="replay-label"
+            >{{ b.text }}
+            @if (b.delta !== null) {
+              <small [class.delta-good]="b.delta < 0" [class.delta-bad]="b.delta > 0">{{
+                b.deltaText
+              }}</small>
+            }
+          </span>
+          <span class="replay-name replay-name--full">{{ names[i].label }}</span>
+          <span class="replay-name replay-name--short">{{ names[i].short }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <p class="replay-note">
+    Hacia arriba, cada kilómetro; hacia abajo, cada estación. De la Roxzone solo se sabe el total:
+    se reparte por igual entre los tramos.
+  </p>
+
+  <details class="table-toggle">
+    <summary>Ver la tabla</summary>
+    <table class="data-table" id="race-splits-table">
+      <thead>
+        <tr>
+          <th scope="col">Tramo</th>
+          @if (o) {
+            <th scope="col" class="num">{{ short(race().event) }}</th>
+            <th scope="col" class="num">{{ short(o.event) }}</th>
+            <th scope="col" class="num">Diferencia</th>
+          } @else {
+            <th scope="col" class="num">Tiempo</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track $index) {
+          <tr [class.row-station]="row.kind === 'station'" [class.row-total]="row.kind === 'total'">
+            <th scope="row">{{ row.label }}</th>
+            <td class="num">{{ row.sec | clock }}</td>
+            @if (o) {
+              <td class="num">{{ row.otherSec | clock }}</td>
+              <td class="num" [class.delta-good]="row.delta < 0" [class.delta-bad]="row.delta > 0">
+                {{ row.delta | delta }}
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </details>
+</section>

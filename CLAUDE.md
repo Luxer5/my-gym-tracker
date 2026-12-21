@@ -73,13 +73,18 @@ npm run format
   `domain/race-import.ts` lee el texto por etiquetas. Si
   cambia el formato de la web, se ajustan las etiquetas y se añade el texto nuevo a
   `src/testing/race-paste.ts` con su caso en `race-import.spec.ts`.
-- **Gráficas**: Chart.js solo en Carreras, con la configuración en
-  `features/carreras/race-charts.ts` (con spec); la evolución de Gym y Hyrox es SVG propio. Colores
-  de `RACE_COLORS` y `ZONE_COLORS` (`features/hyrox/zone-colors.ts`, rampa ordinal de azules;
-  Z5a/b/c comparten el de la zona 5), validados para el fondo oscuro `#181b1e`.
-  Un color nuevo se valida antes con el script de la guía de visualización (`dataviz`; `--ordinal`
-  para escalas como las zonas). Cifras en barras, notas en puntos y guía bajo el puntero son plugins
-  de `shared/chart-plugins.ts`: el texto va con las tintas del tema, nunca con el color de la serie.
+- **Repetición de una carrera** (`domain/race-replay.ts`, `app-race-replay`): de la Roxzone solo se
+  sabe el total, así que se reparte por igual entre los 15 huecos entre tramos; la ventaja de la
+  gráfica acumulada sale de las mismas cuentas. En toda la ficha, la carrera que se mira va en lima
+  y la otra, en gris y hueca.
+- **Gráficas**: Chart.js solo en la ficha de una carrera, con la configuración en
+  `features/carreras/race-charts.ts` (con spec); la evolución de cada sección es SVG propio
+  (`app-progress-line`). Colores de `RACE_COLORS` y `ZONE_COLORS` (`features/hyrox/zone-colors.ts`,
+  rampa ordinal de azules; Z5a/b/c comparten el de la zona 5), validados para el fondo oscuro
+  `#181b1e`. Un color nuevo se valida antes con el script de la guía de visualización (`dataviz`;
+  `--ordinal` para escalas como las zonas). Cifras en barras, notas en puntos y guía bajo el puntero
+  son plugins de `shared/chart-plugins.ts`: el texto va con las tintas del tema, nunca con el color
+  de la serie.
 - **Movimiento**: tokens `--dur-1…4`, `--ease-out` y `--ease-spring` en `styles.css`. Las
   animaciones decorativas van dentro de `@media (prefers-reduced-motion: no-preference)` y con
   relleno `backwards` (al acabar no queda ningún `transform`, que rompería las ventanas `fixed`).

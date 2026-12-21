@@ -159,10 +159,3 @@ export const rowText = (el: Element | null | undefined): string =>
     .map((c) => textOf(c))
     .filter(Boolean)
     .join(' ');
-
-/** Cifras de una barra de resumen: «3 Ejercicios», «2 PRs»… */
-export const summaryOf = (el: ParentNode, selector: string): string[] =>
-  [...el.querySelectorAll(`${selector} .summary-item`)].map(
-    (it) =>
-      `${textOf(it.querySelector('.summary-val'))} ${textOf(it.querySelector('.summary-lbl'))}`,
-  );

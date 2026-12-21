@@ -13,6 +13,10 @@ import {
   textOf,
   type,
 } from '../../../testing/feature-harness';
+import { PASTE_DESKTOP } from '../../../testing/race-paste';
+import { parsedToForm } from '../../domain/race-forms';
+import { parseRaceText } from '../../domain/race-import';
+import { RaceActions } from './race-actions.service';
 
 describe('RaceDetailComponent', () => {
   let ctx: AppCtx;
@@ -24,57 +28,53 @@ describe('RaceDetailComponent', () => {
   });
   afterEach(teardownApp);
 
-  const tiles = () =>
-    [...el.querySelectorAll('#race-kpis .stat-tile')].map(
-      (t) => `${textOf(t.querySelector('.stat-label'))}: ${textOf(t.querySelector('.stat-value'))}`,
-    );
+  const texts = (selector: string) => [...el.querySelectorAll(selector)].map((e) => textOf(e));
+  const total = () => rowText(el.querySelector('#race-splits-table .row-total'));
 
-  it('header, official time and the comparison with the previous race', () => {
-    expect(textOf(el.querySelector('.section-title'))).toBe(
-      'HYROX Madrid 18/04/2026 · HYROX Men · 30-34 · Atleta Demo',
+  it('header, official time, ranks and the change with the previous race', () => {
+    expect(textOf(el.querySelector('h1'))).toBe('HYROX Madrid');
+    expect(textOf(el.querySelector('#race-sub'))).toBe(
+      '18 abr 2026 · HYROX Men · 30-34 · Atleta Demo',
     );
     expect(textOf(el.querySelector('#race-total'))).toBe('1:21:15');
-    expect(textOf(el.querySelector('.hero-delta'))).toBe('6:05 más rápido que HYROX Valencia');
+    expect(textOf(el.querySelector('#race-delta'))).toBe('6:05 más rápido que Valencia');
+    expect([...el.querySelectorAll('#race-facts > div')].slice(1).map((d) => rowText(d))).toEqual([
+      'Puesto en la división 604',
+      'En tu grupo de edad 101',
+    ]);
+    expect(el.querySelector('#race-delta')!.classList).toContain('delta-good');
     expect(el.ownerDocument.title).toBe('Carrera · GYM LOG');
   });
 
-  it('KPI tiles', () => {
-    expect(tiles()).toEqual([
-      'Posición división: #604',
-      'Grupo de edad: #101',
-      'Running: 38:53',
-      'Estaciones: 35:44',
-      'Roxzone: 06:38',
-      'Mejor vuelta: 04:22',
+  it('where the time goes', () => {
+    expect([...el.querySelectorAll('#race-breakdown .block')].map((b) => rowText(b))).toEqual([
+      'Running 38:53 4:52 /km · 48 % del total −2:02',
+      'Estaciones 35:44 44 % del total −3:09',
+      'Roxzone 6:38 8 % del total −0:54',
     ]);
-    expect(textOf(el.querySelectorAll('#race-kpis .stat-sub')[1])).toBe('4:52 /km');
   });
 
-  it('breakdown bar, charts and the splits table', () => {
-    expect(textOf(el.querySelector('#race-breakdown .seg-legend'))).toBe(
-      'Running38:5348 %Estaciones35:4444 %Roxzone06:388 %',
-    );
-    expect(el.querySelectorAll('canvas').length).toBeGreaterThanOrEqual(3);
-    const rows = [...el.querySelectorAll('#race-splits-table tbody tr')].map((r) => rowText(r));
-    expect(rows).toHaveLength(18);
-    expect(rows[0]).toBe('Running 1 04:22');
-    expect(rows[1]).toBe('SkiErg 04:22');
-    expect(rows.at(-1)).toBe('Total 1:21:15');
+  it('charts, each with its description', () => {
+    const labels = [...el.querySelectorAll('canvas')].map((c) => c.ariaLabel);
+    expect(labels).toEqual([
+      'Tiempo de cada kilómetro: el mejor, 4:22 en el kilómetro 1; el peor, 5:12 en el kilómetro 7',
+      'Ventaja acumulada tramo a tramo sobre HYROX Valencia',
+      'Diferencia de tiempo con HYROX Valencia en cada tramo',
+    ]);
   });
 
   it('insights', () => {
-    const items = [...el.querySelectorAll('#race-insights li')].map((li) => textOf(li));
+    const items = texts('#race-insights li');
     expect(items[0]).toBe('Corriste 38:53 (48 % del total) a una media de 4:52 /km.');
     expect(items).toHaveLength(5);
   });
 
   it('race versus training: the SkiErg 1000 m test of the Hyrox tab', () => {
     const row = rowText(el.querySelector('#race-training tbody tr'));
-    expect(row).toBe('SkiErg 1000 m 04:22 03:48 25/09/2026 +0:34');
+    expect(row).toBe('SkiErg 1000 m 4:22 3:48 25 sep 2026 +0:34');
   });
 
-  it('comparison table and choosing another race', async () => {
-    const total = () => rowText(el.querySelector('#race-compare-table .row-total'));
+  it('choosing another race changes the whole page; «Sin comparar» leaves it alone', async () => {
     expect(total()).toBe('Total 1:21:15 1:27:20 −6:05');
     // Una tercera carrera para poder elegir
     await ctx.repo.addRace({
@@ -89,12 +89,38 @@ describe('RaceDetailComponent', () => {
     type(el, '#compare-with', bilbao.id);
     await settle();
     expect(total()).toBe('Total 1:21:15 1:18:20 +2:55');
-    expect(textOf(el.querySelector('.hero-delta'))).toBe('2:55 más lento que HYROX Bilbao');
-    expect(el.querySelector('.hero-delta')?.classList).toContain('hero-delta--bad');
+    expect(textOf(el.querySelector('#race-delta'))).toBe('2:55 más lento que Bilbao');
+    expect(el.querySelector('#race-delta')!.classList).toContain('delta-bad');
+
+    type(el, '#compare-with', '');
+    await settle();
+    expect(total()).toBe('Total 1:21:15');
+    for (const id of ['race-delta', 'race-gap', 'race-compare'])
+      expect(el.querySelector(`#${id}`)).toBeNull();
+    expect(el.querySelector('#race-laps canvas')).not.toBeNull();
+  });
+
+  it('a race just saved with the best time is celebrated once', async () => {
+    const actions = TestBed.inject(RaceActions);
+    const id = await actions.save(parsedToForm(parseRaceText(PASTE_DESKTOP)));
+    await harness.navigateByUrl(`/carreras/${id}`);
+    await settle();
+    el = harness.routeNativeElement as HTMLElement;
+    const party = el.querySelector('.party')!;
+    expect(textOf(party.querySelector('.party-title'))).toBe('Nueva marca');
+    expect(textOf(party.querySelector('.party-num .visually-hidden'))).toBe('1:19:25');
+    expect(rowText(party.querySelector('.party-gain'))).toBe(
+      '−1:50 sobre los 1:21:15 de HYROX Madrid, 18 abr 2026',
+    );
+    clickButton(party, 'Ver la carrera');
+    await settle();
+    expect(el.querySelector('.party')).toBeNull();
+    expect(actions.record()).toBeNull();
+    expect(textOf(el.querySelector('h1'))).toBe('HYROX Barcelona');
   });
 
   it('deleting asks first and goes back to the list', async () => {
-    clickButton(el, 'Eliminar');
+    el.querySelector<HTMLButtonElement>('[aria-label="Eliminar carrera"]')!.click();
     await answerConfirm(ctx.confirm, true);
     await settle();
     expect(ctx.store.race('c2')).toBeUndefined();

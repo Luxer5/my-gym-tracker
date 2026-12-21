@@ -1,11 +1,14 @@
 <section id="estimator">
-  <a class="back-link" routerLink="/carreras">← Carreras</a>
+  <a class="back-link" routerLink="/carreras"><svg appIcon="back"></svg>Carreras</a>
   <div class="section-head">
-    <h1 class="section-title">
-      Estimador de tiempo<small>Ajusta tus tramos y mira el tiempo que harías</small>
-    </h1>
+    <div>
+      <h1 class="section-title">Estimador de tiempo</h1>
+      <p class="section-sub">Mueve tus tramos y mira el tiempo que harías</p>
+    </div>
     @if (race()) {
-      <button type="button" class="btn btn-ghost btn-sm" (click)="reset()">Restablecer</button>
+      <button type="button" class="btn btn-ghost" (click)="reset()">
+        <svg appIcon="repeat"></svg> Restablecer
+      </button>
     }
   </div>
 
@@ -13,173 +16,179 @@
     <app-skeleton variant="detail" />
   } @else if (race(); as r) {
     @let e = result()!;
-    <div class="est-base">
-      <label class="form-label" for="est-base">Carrera de partida</label>
-      <select class="form-select" id="est-base" (change)="selectBase($event)">
-        @for (o of races(); track o.id) {
-          <option [value]="o.id" [selected]="o.id === r.id">
-            {{ o.event }} · {{ o.date | fdmy }} · {{ o.totalSec | dur }}
-          </option>
-        }
-      </select>
-    </div>
-
-    <div class="race-hero">
-      <div class="hero-time">
-        <span class="hero-label">Tiempo estimado</span>
-        <span
-          class="hero-value"
-          id="est-total"
-          [appCountUp]="total()"
-          [countFormat]="fmtDuration"
-        ></span>
-        <span
-          class="hero-delta"
-          id="est-delta"
-          [class.hero-delta--good]="delta() < 0"
-          [class.hero-delta--bad]="delta() > 0"
-          >{{ deltaText() }}</span
-        >
-      </div>
-      <div class="chart-card est-breakdown">
-        <div class="chart-head">
-          <h2 class="chart-title">Dónde se va el tiempo</h2>
-          <span class="chart-note">Ritmo de running {{ e.pace | pace }}</span>
+    <div class="detail est">
+      <div class="station">
+        <div class="est-base">
+          <label for="est-base">Partiendo de</label>
+          <select class="rig-select" id="est-base" (change)="selectBase($event)">
+            @for (o of races(); track o.id) {
+              <option [value]="o.id" [selected]="o.id === r.id">
+                {{ o.event }}, {{ o.totalSec | clock }} · {{ o.date | fday }}
+              </option>
+            }
+          </select>
         </div>
+        <p class="station-num">
+          <span
+            class="station-val is-long"
+            id="est-total"
+            [style.--k]="k()"
+            [appCountUp]="total()"
+            [countFormat]="clock"
+          ></span>
+        </p>
+        <p
+          class="est-delta"
+          id="est-delta"
+          [class.delta-good]="delta() < 0"
+          [class.delta-bad]="delta() > 0"
+        >
+          {{ deltaText() }}
+        </p>
+      </div>
+
+      <div class="est-breakdown">
         <app-segmented-bar [parts]="parts()" />
       </div>
-    </div>
 
-    <div class="chart-grid">
-      <div class="chart-card est-slider">
-        <div class="slider-head">
-          <label for="est-run">Ritmo medio de running <span class="muted">por km</span></label>
-          <span class="slider-value"
-            >{{ pace() | pace }}
-            <span
-              class="slider-delta"
-              [class.delta-good]="paceDelta() < 0"
-              [class.delta-bad]="paceDelta() > 0"
-              >{{ paceDelta() | delta }}/km</span
-            ></span
-          >
-        </div>
-        <input
-          id="est-run"
-          type="range"
-          [min]="paceRange().min"
-          [max]="paceRange().max"
-          [step]="paceRange().step"
-          [value]="pace()"
-          [style.--fill]="fill(pace(), paceRange())"
-          (input)="setRun($event)"
-        />
-        <span class="chart-note" id="est-run-total"
-          >Running total (8 × 1 km): <strong>{{ e.run | dur }}</strong>
-          <span
-            class="slider-delta"
-            [class.delta-good]="runDelta() < 0"
-            [class.delta-bad]="runDelta() > 0"
-            >{{ runDelta() | delta }}</span
-          ></span
-        >
-      </div>
-      <div class="chart-card est-slider">
-        <div class="slider-head">
-          <label for="est-rox">Roxzone <span class="muted">transiciones</span></label>
-          <span class="slider-value"
-            >{{ e.rox | mmss }}
-            <span
-              class="slider-delta"
-              [class.delta-good]="roxDelta() < 0"
-              [class.delta-bad]="roxDelta() > 0"
-              >{{ roxDelta() | delta }}</span
-            ></span
-          >
-        </div>
-        <input
-          id="est-rox"
-          type="range"
-          [min]="roxRange().min"
-          [max]="roxRange().max"
-          [step]="roxRange().step"
-          [value]="e.rox"
-          [style.--fill]="fill(e.rox, roxRange())"
-          (input)="setRox($event)"
-        />
-        <span class="chart-note">Entre cada running y su estación</span>
-      </div>
-    </div>
-
-    <div class="chart-card" id="est-stations">
-      <div class="chart-head">
-        <h2 class="chart-title">Estaciones</h2>
-        <span class="slider-value">{{ e.stations | dur }}</span>
-      </div>
-      <div class="est-stations">
-        @for (s of stations(); track s.label; let i = $index) {
-          <div class="est-station">
-            <div class="slider-head">
-              <label [for]="'est-st-' + i"
-                >{{ s.label }} <span class="muted">{{ s.detail }}</span></label
-              >
-              <span class="slider-value"
-                >{{ s.value | mmss }}
-                <span
-                  class="slider-delta"
-                  [class.delta-good]="s.delta < 0"
-                  [class.delta-bad]="s.delta > 0"
-                  >{{ s.delta | delta }}</span
-                ></span
-              >
-            </div>
-            <input
-              type="range"
-              [id]="'est-st-' + i"
-              [min]="s.range.min"
-              [max]="s.range.max"
-              [step]="s.range.step"
-              [value]="s.value"
-              [style.--fill]="fill(s.value, s.range)"
-              (input)="setStation(i, $event)"
-            />
+      <section class="detail-section est-main" aria-label="Running y Roxzone">
+        <div class="est-slider">
+          <div class="slider-head">
+            <label for="est-run">Ritmo de running</label>
+            <span class="slider-value"
+              >{{ pace() | pace }}
+              <span
+                class="slider-delta"
+                [class.delta-good]="paceDelta() < 0"
+                [class.delta-bad]="paceDelta() > 0"
+                >{{ paceDelta() | delta }}</span
+              ></span
+            >
           </div>
-        }
-      </div>
-      <details class="table-toggle">
-        <summary>Ver la tabla</summary>
-        <table class="data-table" id="est-table">
-          <thead>
-            <tr>
-              <th scope="col">Tramo</th>
-              <th scope="col" class="num">{{ r.event }}</th>
-              <th scope="col" class="num">Estimado</th>
-              <th scope="col" class="num">Diferencia</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of rows(); track row.label) {
-              <tr>
-                <th scope="row">{{ row.label }}</th>
-                <td class="num">{{ row.base | dur }}</td>
-                <td class="num">{{ row.value | dur }}</td>
-                <td
-                  class="num"
-                  [class.delta-good]="row.delta < 0"
-                  [class.delta-bad]="row.delta > 0"
+          <input
+            id="est-run"
+            type="range"
+            [min]="paceRange().min"
+            [max]="paceRange().max"
+            [step]="paceRange().step"
+            [value]="pace()"
+            [style.--fill]="fill(pace(), paceRange())"
+            [style.--base]="fill(basePace(), paceRange())"
+            (input)="setRun($event)"
+          />
+          <span class="chart-note" id="est-run-total"
+            >Los 8 km: <strong>{{ e.run | clock }}</strong>
+            <span
+              class="slider-delta"
+              [class.delta-good]="runDelta() < 0"
+              [class.delta-bad]="runDelta() > 0"
+              >{{ runDelta() | delta }}</span
+            ></span
+          >
+        </div>
+        <div class="est-slider">
+          <div class="slider-head">
+            <label for="est-rox">Roxzone</label>
+            <span class="slider-value"
+              >{{ e.rox | clock }}
+              <span
+                class="slider-delta"
+                [class.delta-good]="roxDelta() < 0"
+                [class.delta-bad]="roxDelta() > 0"
+                >{{ roxDelta() | delta }}</span
+              ></span
+            >
+          </div>
+          <input
+            id="est-rox"
+            type="range"
+            [min]="roxRange().min"
+            [max]="roxRange().max"
+            [step]="roxRange().step"
+            [value]="e.rox"
+            [style.--fill]="fill(e.rox, roxRange())"
+            [style.--base]="fill(baseRox(), roxRange())"
+            (input)="setRox($event)"
+          />
+          <span class="chart-note">Entre cada kilómetro y su estación</span>
+        </div>
+      </section>
+
+      <section class="detail-section" id="est-stations" aria-labelledby="est-stations-title">
+        <div class="slider-head">
+          <h2 class="detail-h3" id="est-stations-title">Estaciones</h2>
+          <span class="slider-value">{{ e.stations | clock }}</span>
+        </div>
+        <div class="est-stations">
+          @for (s of stations(); track s.label; let i = $index) {
+            <div class="est-station est-slider">
+              <div class="slider-head">
+                <label [for]="'est-st-' + i"
+                  >{{ s.label }} <span class="slider-detail">{{ s.detail }}</span></label
                 >
-                  {{ row.delta | delta }}
-                </td>
+                <span class="slider-value"
+                  >{{ s.value | clock }}
+                  <span
+                    class="slider-delta"
+                    [class.delta-good]="s.delta < 0"
+                    [class.delta-bad]="s.delta > 0"
+                    >{{ s.delta | delta }}</span
+                  ></span
+                >
+              </div>
+              <input
+                type="range"
+                [id]="'est-st-' + i"
+                [min]="s.range.min"
+                [max]="s.range.max"
+                [step]="s.range.step"
+                [value]="s.value"
+                [style.--fill]="fill(s.value, s.range)"
+                [style.--base]="fill(s.value - s.delta, s.range)"
+                (input)="setStation(i, $event)"
+              />
+            </div>
+          }
+        </div>
+        <details class="table-toggle">
+          <summary>Ver la tabla</summary>
+          <table class="data-table" id="est-table">
+            <thead>
+              <tr>
+                <th scope="col">Tramo</th>
+                <th scope="col" class="num">{{ short(r.event) }}</th>
+                <th scope="col" class="num">Estimado</th>
+                <th scope="col" class="num">Diferencia</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </details>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.label) {
+                <tr>
+                  <th scope="row">{{ row.label }}</th>
+                  <td class="num">{{ row.base | clock }}</td>
+                  <td class="num">{{ row.value | clock }}</td>
+                  <td
+                    class="num"
+                    [class.delta-good]="row.delta < 0"
+                    [class.delta-bad]="row.delta > 0"
+                  >
+                    {{ row.delta | delta }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      </section>
     </div>
   } @else {
     <app-empty-state icon="timer"
       >Importa una carrera para estimar tu próximo tiempo a partir de ella.</app-empty-state
     >
-    <a class="btn btn-primary" routerLink="/carreras/importar">+ Importar carrera</a>
+    <p class="empty-action">
+      <a class="btn btn-primary" routerLink="/carreras/importar"
+        ><svg appIcon="plus"></svg> Importar carrera</a
+      >
+    </p>
   }
 </section>

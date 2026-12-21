@@ -29,12 +29,12 @@ entra con su cuenta de Google y solo ve sus datos.
   [results.hyrox.com](https://results.hyrox.com/) con un toque en el marcador «Importar en GYM
   LOG» (o copiándola y pegándola). La app lee los 8 runs, las 8
   estaciones, la Roxzone, el total y tus posiciones, y los deja revisables antes de guardar (también
-  se pueden meter a mano). Cada carrera tiene su ficha: tiempo oficial, cifras clave, reparto del
-  tiempo, gráfica tramo a tramo, ritmo por vuelta, conclusiones, comparación con tus tests de
-  entrenamiento y con otra carrera (diferencias en cada cifra, la otra carrera superpuesta en las
-  gráficas, ventaja acumulada tramo a tramo y diferencia por tramo). El listado muestra la
-  evolución con el PB, de dónde viene la mejora (running, estaciones y Roxzone) y la mejora entre
-  carreras.
+  se pueden meter a mano). En su ficha, la carrera se repite tramo a tramo contra otra, con la
+  ventaja en cada momento; debajo, el reparto del tiempo, el ritmo de cada kilómetro, la ventaja
+  acumulada, la diferencia por tramo, conclusiones y la comparación con tus tests. El listado enseña
+  tu mejor marca, su evolución, de dónde viene la mejora (running, estaciones y Roxzone) y la
+  silueta de cada carrera. Una nueva mejor marca también se celebra. El **estimador** calcula el
+  tiempo que harías moviendo cada tramo.
 - **Ritmos**: calculadora de velocidad (km/h) ↔ ritmo (min/km). Se escribe en cualquiera de los
   dos campos y el otro muestra la conversión; debajo, el tiempo a ese ritmo en 400 m, 1, 5, 8
   (running HYROX) y 10 km, media y maratón. Las conversiones que más uses se guardan como
@@ -123,10 +123,10 @@ Todo lo que borra pide confirmación:
 
 ### Carreras
 
-Evolución del tiempo oficial (con el PB señalado), de dónde viene la mejora (running, estaciones y
-Roxzone frente a tu primera carrera) y una tarjeta por carrera, con su posición, el PB de la
-división, lo que mejoró respecto a la anterior y una barra con el reparto running / estaciones /
-Roxzone.
+Arriba, la mejor marca con su evolución y de dónde viene la mejora: running, estaciones y Roxzone
+frente a tu primera carrera de esa división. Debajo, una fila por carrera con sus puestos, el PB de la
+división, lo que cambió respecto a la anterior y su silueta: los ocho kilómetros hacia arriba y las
+ocho estaciones hacia abajo, todas a la misma escala para compararlas de un vistazo.
 
 ![Carreras](docs/screenshots/carreras.png)
 
@@ -139,32 +139,40 @@ y rellena el formulario para revisarlo.
 
 ![Importar carrera](docs/screenshots/carreras-importar.png)
 
-La ficha de la carrera reúne todas las cifras y gráficas. Arriba se elige con qué carrera comparar
-(por defecto, la anterior de la misma división; también «Sin comparar») y eso afecta a toda la
-ficha:
+Si es la mejor marca de su división, lo cuenta a pantalla completa, corriendo contra la anterior:
 
-- **Cifras**: tiempo oficial, posiciones, running, estaciones, Roxzone y mejor vuelta, cada una
-  con su diferencia frente a la otra carrera.
-- **Tramo a tramo**: las 16 barras con su tiempo encima (si cabe) y la otra carrera como un punto
-  hueco gris en cada tramo.
-- **Ritmo de running**: las 8 vueltas frente a la media, con la mejor y la peor señaladas y las
-  vueltas de la otra carrera superpuestas.
+![Nueva marca en una carrera](docs/screenshots/carrera-record.png)
+
+La ficha empieza repitiendo la carrera en once segundos: cada kilómetro crece hacia arriba y cada
+estación hacia abajo a la velocidad a la que pasaron, con el reloj, el punto por el que ibas, el de
+la otra carrera y la ventaja en ese momento. Se puede parar, volver a ver o arrastrar la línea del
+centro (también con las flechas del teclado) hasta cualquier punto. La Roxzone solo se conoce en
+total, así que se reparte por igual entre los tramos.
+
+En la leyenda se elige con qué carrera comparar (por defecto, la anterior de la misma división;
+también «Sin comparar») y eso afecta a toda la ficha. La carrera que se mira va siempre en lima y la
+otra, en gris y hueca:
+
+- **Dónde se va el tiempo**: running, estaciones y Roxzone, cada parte con su porcentaje y lo que
+  cambia.
+- **Ritmo de running**: los 8 kilómetros frente a la media, con el mejor y el peor señalados y los de
+  la otra carrera superpuestos.
 - **Ventaja acumulada**: cuánto ibas por delante (verde) o por detrás (naranja) tras cada tramo,
   hasta la diferencia oficial en meta.
-- **Diferencia por tramo**: barras divergentes con la cifra de cada tramo, y su tabla.
+- **Diferencia por tramo**: de lo que más ganaste a lo que más perdiste.
+- **Frente a tus tests**: cada tramo con tu mejor test de la misma distancia en Hyrox.
 
-Las gráficas tienen tooltip con el valor exacto y una guía que sigue al puntero; las de tramos
-tienen además su tabla.
+Las gráficas tienen tooltip con el valor exacto y una guía que sigue al puntero; la repetición tiene
+además su tabla con todos los tramos.
 
 ![Ficha de una carrera](docs/screenshots/carrera.png)
 
 ### Estimador de tiempo
 
 Parte de tu última carrera (o de la que elijas, también desde su ficha con «Estimar desde aquí»).
-Con deslizadores para el running total, la Roxzone y cada estación calcula el tiempo que harías
-(la cifra se desliza al nuevo valor), la diferencia con esa carrera, el nuevo reparto y la tabla
-tramo a tramo. Sin tocar nada da
-exactamente el tiempo oficial (absorbe los redondeos de la ficha).
+Con deslizadores para el ritmo de running, la Roxzone y cada estación calcula el tiempo que harías,
+la diferencia con esa carrera, el nuevo reparto y la tabla tramo a tramo; cada deslizador marca de
+dónde partía. Sin tocar nada da exactamente el tiempo oficial (absorbe los redondeos de la ficha).
 
 ![Estimador de tiempo](docs/screenshots/estimador.png)
 
@@ -212,7 +220,8 @@ src/
     │   ├── lanes.ts       tests uno contra otro: hasta dónde llega cada uno cuando acaba el mejor
     │   ├── hyrox.ts       estaciones en orden de carrera, agrupación por parámetro, mejoras, récords
     │   ├── run-tests.ts   tests de carrera (VAM, Jim Vance 30'): zonas de ritmo y FC, progreso
-    │   ├── race.ts        carreras: tramos, reparto, ritmo, conclusiones, comparaciones, PB
+    │   ├── race.ts        carreras: tramos, reparto, conclusiones, comparaciones, mejor marca
+    │   ├── race-replay.ts repetición de una carrera: por dónde se iba y la ventaja en cada momento
     │   ├── race-import.ts lectura del resultado oficial pegado (por etiquetas, tolerante)
     │   ├── race-forms.ts  formulario de revisión de una carrera
     │   ├── paces.ts       calculadora de ritmos: km/h ↔ min/km, tiempos por distancia, favoritos
@@ -228,7 +237,7 @@ src/
     │   │                  carga cada ejercicio (en el dispositivo)
     │   └── providers.ts   elige el backend según el entorno
     ├── shared/            lista y ficha (`listDetail`), evolución, tests por calles, marca superada,
-    │                      modal, resumen, barra segmentada, gráfica (Chart.js) y sus plugins, cifras
+    │                      modal, barra segmentada, gráfica (Chart.js) y sus plugins, cifras
     │                      que cuentan, barra con discos, marca que se desliza, minigráfica,
     │                      esqueletos de carga, toasts, pipes
     └── features/
@@ -237,21 +246,24 @@ src/
         ├── gym/           lista, ficha de ejercicio, porcentajes, formularios y GymActions
         ├── hyrox/         lista, ficha de estación y de test de carrera, colores de las zonas,
         │                  formularios y HyroxActions
-        ├── carreras/      listado, importación, ficha, configuración de gráficas y RaceActions
+        ├── carreras/      listado con siluetas, importación, ficha con la repetición, estimador,
+        │                  configuración de gráficas y RaceActions
         └── ritmos/        calculadora de ritmos con sus favoritos y PaceActions
 ```
 
-La evolución de Gym y Hyrox y las minigráficas son SVG propio (`shared/progress-line.component.ts`).
-Las de Carreras usan Chart.js, que se carga solo con esa pestaña (no pesa en el arranque). Sus colores están validados para el fondo oscuro, con separación suficiente también con
-daltonismo. Las cifras sobre las barras, las notas en los puntos y la guía bajo el puntero son
+La evolución de cada sección y las minigráficas son SVG propio (`shared/progress-line.component.ts`) y
+la repetición de una carrera, HTML y CSS. Solo la ficha de una carrera usa Chart.js, que se carga al
+abrirla (no pesa en el arranque). Sus colores están validados para el fondo oscuro, con separación
+suficiente también con daltonismo. Las cifras sobre las barras, las notas en los puntos y la guía bajo el puntero son
 plugins propios (`shared/chart-plugins.ts`), sin dependencias nuevas.
 
 - **Diseño «Telemetría»**: grafito neutro, una sola letra variable (Archivo, servida desde la propia
   web) que se ensancha con el peso, y el color puesto por los discos de competición. El lima queda
   para la marca y el botón principal de cada pantalla.
 - **Movimiento**: los discos entran en la barra al cambiar el peso (solo los nuevos), las filas en
-  cascada, los tests salen a la vez por sus calles y llegan cada uno a su ritmo, las cifras
-  principales cuentan hasta su valor y la opción elegida se desliza de una a otra. Todo usa los tokens `--dur-*` / `--ease-*` de `styles.css` y, si el sistema pide
+  cascada, los tests salen a la vez por sus calles y llegan cada uno a su ritmo, las carreras se
+  repiten tramo a tramo, las cifras principales cuentan hasta su valor y la opción elegida se desliza
+  de una a otra. Todo usa los tokens `--dur-*` / `--ease-*` de `styles.css` y, si el sistema pide
   «reducir movimiento», se ve directamente el estado final (también en las gráficas).
 
 - Los componentes solo pintan; las escrituras pasan por los servicios `*Actions` (validación del

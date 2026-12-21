@@ -1,4 +1,5 @@
 import {
+  fmtClock,
   fmtDecimal,
   fmtDelta,
   fmtDmy,
@@ -50,6 +51,14 @@ describe('format', () => {
     expect(fmtDuration(3599)).toBe('59:59');
     expect(fmtDuration(3600)).toBe('1:00:00');
     expect(fmtDuration(4875)).toBe('1:21:15');
+  });
+
+  it('fmtClock: without leading zeros, hours only when there are', () => {
+    expect(fmtClock(5)).toBe('0:05');
+    expect(fmtClock(262)).toBe('4:22');
+    expect(fmtClock(3483)).toBe('58:03');
+    expect(fmtClock(3600)).toBe('1:00:00');
+    expect(fmtClock(4875)).toBe('1:21:15');
   });
 
   it('fmtDelta shows the sign (real minus sign for faster)', () => {

@@ -24,7 +24,7 @@ describe('RaceImportComponent · marcador', () => {
     const { el } = await openRoute(ctx, `/carreras/importar#hyrox=${payload}`);
     await settle();
     expect(rowText(el.querySelector('#parse-status'))).toBe(
-      'Leído de tu ficha oficial ✓ 16 de 16 tramos · Total 1:19:25 · Roxzone 06:25',
+      'Leído de tu ficha oficial 16 de 16 tramos Total 1:19:25 Roxzone 6:25',
     );
     expect(el.querySelector<HTMLInputElement>('#race-event')!.value).toBe('HYROX Barcelona');
     expect(el.querySelector<HTMLTextAreaElement>('#race-paste')!.value).toContain('Running 1');
@@ -79,7 +79,7 @@ describe('RaceImportComponent', () => {
     expect(el.querySelector('#race-form')).toBeNull();
     type(el, '#race-paste', PASTE_DESKTOP);
     expect(rowText(el.querySelector('#parse-status'))).toBe(
-      '✓ 16 de 16 tramos · Total 1:19:25 · Roxzone 06:25',
+      '16 de 16 tramos Total 1:19:25 Roxzone 6:25',
     );
     expect(input('#race-event').value).toBe('HYROX Barcelona');
     expect(input('#race-date').value).toBe('2026-09-27');

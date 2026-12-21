@@ -35,7 +35,11 @@ import { ProgressLineComponent } from './progress-line.component';
       <div class="party-wipe" aria-hidden="true"></div>
       <div class="party-scene">
         <h2 class="party-title" id="party-title">{{ title() }}</h2>
-        <p class="party-num" [class.is-long]="format()(value()).length > 3">
+        <p
+          class="party-num"
+          [class.is-long]="format()(value()).length > 3"
+          [class.is-hours]="format()(value()).length > 5"
+        >
           <span
             aria-hidden="true"
             [appCountUp]="value()"
@@ -79,7 +83,7 @@ import { ProgressLineComponent } from './progress-line.component';
         <svg appIcon="repeat"></svg>
       </button>
       <button appAutofocus type="button" class="party-close" (click)="closed.emit()">
-        Volver a {{ name() }}
+        {{ action() || 'Volver a ' + name() }}
       </button>
     </div>
   </div>`,
@@ -100,6 +104,8 @@ export class CelebrationComponent {
   readonly against = input.required<readonly [string, string]>();
   readonly points = input<readonly ProgressPoint[]>([]);
   readonly chartLabel = input('');
+  /** Botón de cerrar, si no es «Volver a …» */
+  readonly action = input('');
   readonly closed = output<void>();
 
   protected readonly scene = contentChild.required(TemplateRef);

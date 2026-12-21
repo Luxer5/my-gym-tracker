@@ -9,18 +9,13 @@ export interface BarPart {
 }
 
 /**
- * Barra segmentada: cómo se reparte un todo en pocas partes. La alta lleva la cifra y el porcentaje
- * sobre cada bloque (si cabe) y una leyenda; la fina va sin textos, junto a cifras que ya se ven.
+ * Barra segmentada: cómo se reparte un todo en pocas partes, con el porcentaje sobre cada bloque (si
+ * cabe) y una leyenda; sin ella si las cifras ya van al lado.
  */
 @Component({
   selector: 'app-segmented-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div
-      class="seg-bar"
-      [class.seg-bar--thin]="thin()"
-      role="img"
-      [attr.aria-label]="ariaLabel()"
-    >
+  template: `<div class="seg-bar" role="img" [attr.aria-label]="ariaLabel()">
       @for (p of rows(); track p.label) {
         <div
           class="seg"
@@ -28,7 +23,7 @@ export interface BarPart {
           [style.background]="p.color"
           [attr.title]="p.label + ': ' + p.text + ' (' + p.pct + ')'"
         >
-          @if (!thin() && p.share >= 0.12) {
+          @if (p.share >= 0.12) {
             <span class="seg-text">{{ p.pct }}</span>
           }
         </div>
@@ -49,7 +44,6 @@ export interface BarPart {
 })
 export class SegmentedBarComponent {
   readonly parts = input.required<readonly BarPart[]>();
-  readonly thin = input(false);
   readonly legend = input(true);
 
   protected readonly rows = computed(() => {

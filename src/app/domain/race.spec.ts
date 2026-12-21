@@ -1,15 +1,16 @@
 import { HyroxRace, HyroxTest } from '../core/models';
 import {
   avgRun,
-  blockTrend,
+  beatenRace,
+  blockGains,
   compareRaces,
   previousRace,
   raceBreakdown,
   raceCards,
-  raceGap,
   raceInsights,
+  raceLanes,
   raceSegments,
-  racesSummary,
+  racesOverview,
   roxzoneOf,
   runExtremes,
   runFade,
@@ -94,10 +95,10 @@ describe('race', () => {
   it('raceInsights describes pace, extremes, fade, slowest station and Roxzone', () => {
     expect(raceInsights(race())).toEqual([
       'Corriste 40:55 (47 % del total) a una media de 5:07 /km.',
-      'Tu vuelta más rápida fue la 1 (04:32) y la más lenta la 7 (05:31).',
-      'En la segunda mitad perdiste 00:21 por km respecto a la primera.',
-      'La estación más larga fue Wall Balls (07:32).',
-      'En la Roxzone pasaste 07:32 (9 % del total).',
+      'Tu vuelta más rápida fue la 1 (4:32) y la más lenta la 7 (5:31).',
+      'En la segunda mitad perdiste 0:21 por km respecto a la primera.',
+      'La estación más larga fue Wall Balls (7:32).',
+      'En la Roxzone pasaste 7:32 (9 % del total).',
     ]);
   });
 
@@ -106,7 +107,7 @@ describe('race', () => {
     expect(raceInsights(even)[2]).toBe('Mantuviste el ritmo de running de principio a fin.');
     const negative = race({ runs: [320, 320, 320, 320, 300, 300, 300, 300] });
     expect(raceInsights(negative)[2]).toBe(
-      'Acabaste más fuerte: la segunda mitad fue 00:20 por km más rápida.',
+      'Acabaste más fuerte: la segunda mitad fue 0:20 por km más rápida.',
     );
   });
 
@@ -124,25 +125,27 @@ describe('race', () => {
     expect(rows.at(-1)).toMatchObject({ label: 'Total', delta: -365 });
   });
 
-  it('raceGap accumulates the advantage segment by segment and ends at the official gap', () => {
-    const gap = raceGap(madrid, race());
-    // Salida + 16 tramos + Meta
-    expect(gap).toHaveLength(18);
-    expect(gap[0]).toEqual({ label: 'Salida', short: 'Salida', gap: 0 });
-    expect(gap[1]).toEqual({ label: 'Tras Running 1', short: 'R1', gap: 10 });
-    expect(gap[2]).toEqual({ label: 'Tras SkiErg', short: 'Ski', gap: 20 });
-    expect(gap.at(-2)).toEqual({ label: 'Tras Wall Balls', short: 'WB', gap: 311 });
-    // 311 en los tramos + 54 de Roxzone = 365, la diferencia oficial
-    expect(gap.at(-1)).toEqual({ label: 'Meta (con la Roxzone)', short: 'Meta', gap: 365 });
-    expect(raceGap(race(), madrid).at(-1)?.gap).toBe(-365);
-  });
-
-  it('blockTrend: each block against the first race, oldest first', () => {
-    const trend = blockTrend([madrid, race()]);
-    expect(trend.map((t) => t.race.event)).toEqual(['HYROX Valencia', 'HYROX Madrid']);
-    expect(trend[0]).toMatchObject({ run: 0, stations: 0, roxzone: 0 });
-    expect(trend[1]).toMatchObject({ run: -122, stations: -189, roxzone: -54 });
-    expect(blockTrend([])).toEqual([]);
+  it('blockGains: where the time comes from, block by block', () => {
+    expect(blockGains(race(), madrid)).toEqual([
+      {
+        key: 'run',
+        label: 'Running',
+        from: 2455,
+        to: 2333,
+        delta: -122,
+        size: expect.closeTo(122 / 189),
+      },
+      { key: 'stations', label: 'Estaciones', from: 2333, to: 2144, delta: -189, size: 1 },
+      {
+        key: 'roxzone',
+        label: 'Roxzone',
+        from: 452,
+        to: 398,
+        delta: -54,
+        size: expect.closeTo(54 / 189),
+      },
+    ]);
+    expect(blockGains(madrid, madrid).map((g) => g.size)).toEqual([0, 0, 0]);
   });
 
   it('sorting and previous race of the same division', () => {
@@ -164,12 +167,41 @@ describe('race', () => {
     expect(raceCards([race()])[0].isPB).toBe(false);
   });
 
-  it('racesSummary', () => {
-    expect(racesSummary([])).toEqual({ count: 0, best: null, improvement: 0 });
-    const s = racesSummary([race(), madrid]);
-    expect(s.count).toBe(2);
+  it('racesOverview: the best race and how it was reached', () => {
+    expect(racesOverview([])).toMatchObject({ count: 0, best: null, points: [], gains: [] });
+    const s = racesOverview([madrid, race()]);
+    expect(s).toMatchObject({ count: 2, improvement: 365 });
     expect(s.best?.id).toBe('b');
-    expect(s.improvement).toBe(365);
+    expect(s.first?.id).toBe('a');
+    expect(s.points.map((p) => [p.value, p.y])).toEqual([
+      [5240, 0],
+      [4875, 1],
+    ]);
+    expect(s.gains.map((g) => g.delta)).toEqual([-122, -189, -54]);
+  });
+
+  it('racesOverview only compares races of the same division', () => {
+    const doubles = race({ id: 'd', division: 'HYROX Doubles Men', totalSec: 4200 });
+    const s = racesOverview([race(), madrid, doubles]);
+    expect(s.count).toBe(3);
+    expect(s.best?.id).toBe('d');
+    expect(s).toMatchObject({ improvement: 0, points: [], gains: [] });
+  });
+
+  it('beatenRace: the best of the division, only if the new one is faster', () => {
+    const list = [race(), madrid];
+    expect(beatenRace(list, race({ totalSec: 4765 }))?.id).toBe('b');
+    expect(beatenRace(list, race({ totalSec: 4875 }))).toBeNull();
+    expect(beatenRace(list, race({ totalSec: 4000, division: 'HYROX PRO Men' }))).toBeNull();
+  });
+
+  it('raceLanes: where each race would be when the best one finishes', () => {
+    const rows = raceLanes([race(), madrid]);
+    expect(rows.map((l) => [l.text, l.gap, l.best])).toEqual([
+      ['1:21:15', '', true],
+      ['1:27:20', '+6:05', false],
+    ]);
+    expect(rows[1].done).toBeCloseTo(4875 / 5240);
   });
 
   it('trainingComparison matches SkiErg, Row and Running 1000 m tests', () => {

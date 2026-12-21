@@ -1,9 +1,11 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { HyroxRace } from '../../core/models';
 import { TrainingRepository } from '../../core/data/training-repository';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { NotifyService } from '../../core/services/notify.service';
 import { TrainingStore } from '../../core/state/training-store';
 import { fmtDuration } from '../../domain/format';
+import { beatenRace } from '../../domain/race';
 import { RaceForm, formToRace } from '../../domain/race-forms';
 
 /** Casos de uso de Carreras */
@@ -14,6 +16,13 @@ export class RaceActions {
   private readonly notify = inject(NotifyService);
   private readonly confirm = inject(ConfirmService);
 
+  /** La carrera recién guardada mejora a otra de su división: lo celebra su ficha al abrirse */
+  private readonly fresh = signal<{ id: string; previous: HyroxRace } | null>(null);
+  readonly record = this.fresh.asReadonly();
+  celebrated(): void {
+    this.fresh.set(null);
+  }
+
   /** Guarda la carrera revisada; devuelve su id o null si no se guardó */
   async save(f: RaceForm): Promise<string | null> {
     const res = formToRace(f);
@@ -22,8 +31,10 @@ export class RaceActions {
       return null;
     }
     this.notify.status('Guardando…');
+    const previous = beatenRace(this.store.races(), res.data);
     try {
       const id = await this.repo.addRace(res.data);
+      this.fresh.set(previous && { id, previous });
       this.notify.status(`${res.data.event} · ${fmtDuration(res.data.totalSec)} guardada ✓`, true);
       return id;
     } catch (e) {

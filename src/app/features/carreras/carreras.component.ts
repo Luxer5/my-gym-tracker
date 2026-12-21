@@ -1,34 +1,30 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TrainingStore } from '../../core/state/training-store';
-import { fmtDelta, fmtDuration } from '../../domain/format';
-import { blockTrend, raceCards, racesSummary } from '../../domain/race';
-import { ChartDirective } from '../../shared/chart.directive';
+import { fmtClock, fmtDay, plural } from '../../domain/format';
+import { raceCards, racesOverview, shortEvent } from '../../domain/race';
+import { CountUpDirective } from '../../shared/count-up.directive';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { FORMAT_PIPES } from '../../shared/format.pipes';
 import { IconComponent } from '../../shared/icon.component';
-import { SegmentedBarComponent } from '../../shared/segmented-bar.component';
+import { ProgressLineComponent } from '../../shared/progress-line.component';
 import { SkeletonComponent } from '../../shared/skeleton.component';
-import { SummaryBarComponent, SummaryItem } from '../../shared/summary-bar.component';
-import { RACE_COLORS, blocksChart, breakdownParts, evolutionChart } from './race-charts';
-
-/** Segundos ganados sin signo: 365 → 6:05 */
-const gain = (n: number): string => fmtDelta(n).slice(1);
+import { RaceShapeComponent, ShapeScale } from './race-shape.component';
 
 /**
- * Pantalla Carreras: resumen, evolución del tiempo total, de dónde viene la mejora (running,
- * estaciones y Roxzone) y una tarjeta por carrera importada
+ * Pantalla Carreras: la mejor marca con su evolución y de dónde viene la mejora (running, estaciones
+ * y Roxzone), y una fila por carrera con su silueta
  */
 @Component({
   selector: 'app-carreras',
   imports: [
-    IconComponent,
-    RouterLink,
-    SummaryBarComponent,
+    CountUpDirective,
     EmptyStateComponent,
-    SegmentedBarComponent,
+    IconComponent,
+    ProgressLineComponent,
+    RaceShapeComponent,
+    RouterLink,
     SkeletonComponent,
-    ChartDirective,
     ...FORMAT_PIPES,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,29 +32,42 @@ const gain = (n: number): string => fmtDelta(n).slice(1);
 })
 export class CarrerasComponent {
   protected readonly store = inject(TrainingStore);
-  protected readonly colors = RACE_COLORS;
+  protected readonly clock = fmtClock;
+  protected readonly short = shortEvent;
 
-  protected readonly cards = computed(() =>
-    raceCards(this.store.races()).map((c) => ({ ...c, parts: breakdownParts(c.race) })),
-  );
-
-  protected readonly summary = computed((): SummaryItem[] => {
-    const s = racesSummary(this.store.races());
-    return [
-      { value: s.count, label: s.count === 1 ? 'Carrera' : 'Carreras' },
-      s.best
-        ? { value: s.best.totalSec, label: 'Mejor marca', format: fmtDuration }
-        : { value: '—', label: 'Mejor marca' },
-      s.improvement
-        ? { value: s.improvement, label: 'Mejora total', format: gain }
-        : { value: '—', label: 'Mejora total' },
-    ];
+  protected readonly overview = computed(() => racesOverview(this.store.races()));
+  protected readonly summary = computed(() => {
+    const { count } = this.overview();
+    return count
+      ? `${plural(count, 'carrera')} con tu resultado oficial de HYROX`
+      : 'Tus resultados oficiales de HYROX';
   });
 
-  protected readonly evolution = computed(() =>
-    this.store.races().length > 1 ? evolutionChart(this.store.races()) : null,
-  );
-  protected readonly blocks = computed(() =>
-    this.store.races().length > 1 ? blocksChart(blockTrend(this.store.races())) : null,
-  );
+  protected readonly rows = computed(() => {
+    const best = this.overview().best?.totalSec ?? 0;
+    return raceCards(this.store.races()).map((c) => {
+      const r = c.race;
+      return {
+        ...c,
+        sub: [fmtDay(r.date), r.division].filter(Boolean).join(' · '),
+        ranks: [
+          r.rankOverall && `Puesto ${r.rankOverall}`,
+          r.rankAgeGroup && `${r.rankAgeGroup} en ${r.ageGroup || 'tu grupo de edad'}`,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        // La cifra se ensancha cuanto más cerca queda de la mejor (nada a partir de un 20 % más)
+        k: Math.max(0, 1 - ((r.totalSec - best) / (best || 1)) * 5),
+      };
+    });
+  });
+
+  /** Una misma escala para todas las siluetas */
+  protected readonly scale = computed((): ShapeScale => {
+    const races = this.store.races();
+    return {
+      run: Math.max(1, ...races.flatMap((r) => r.runs)),
+      station: Math.max(1, ...races.flatMap((r) => r.stations)),
+    };
+  });
 }

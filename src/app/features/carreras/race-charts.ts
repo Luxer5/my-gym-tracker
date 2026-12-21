@@ -5,16 +5,9 @@ import {
   TooltipItem,
 } from 'chart.js';
 import { HyroxRace } from '../../core/models';
-import { fmtDelta, fmtDmy, fmtDuration, fmtMinSec, fmtTime } from '../../domain/format';
-import {
-  BlockTrend,
-  GapPoint,
-  SegmentDelta,
-  avgRun,
-  raceBreakdown,
-  raceSegments,
-  runExtremes,
-} from '../../domain/race';
+import { fmtClock, fmtDelta, fmtMinSec } from '../../domain/format';
+import { SegmentDelta, avgRun, raceBreakdown, runExtremes, shortEvent } from '../../domain/race';
+import { GapPoint } from '../../domain/race-replay';
 import {
   PointNote,
   barValueLabels,
@@ -38,7 +31,9 @@ export const RACE_COLORS = {
   /** Par divergente: más rápido / más lento */
   faster: '#199e70',
   slower: '#d95926',
-  neutral: '#6b6b6b',
+  neutral: '#8a939b',
+  /** La carrera que se está viendo, en toda su ficha: el lima */
+  mine: '#d4ff3f',
   /** La otra carrera en las comparaciones: gris claro (de-énfasis) con punto hueco */
   other: '#98a1a9',
   surface: '#181b1e',
@@ -58,11 +53,11 @@ export function niceStep(range: number, max = 5): number {
   return STEPS.find((s) => range / s <= max) ?? STEPS[STEPS.length - 1];
 }
 
-/** Eje de tiempos (mm:ss o h:mm:ss) con marcas en valores redondos */
-const timeAxis = (range: number, fmt: (v: number) => string = fmtTime) => ({
+/** Eje de tiempos (m:ss) con marcas en valores redondos */
+const timeAxis = (range: number) => ({
   grid: { color: GRID },
   border: { display: false },
-  ticks: { callback: (v: number | string) => fmt(+v), stepSize: niceStep(range) },
+  ticks: { callback: (v: number | string) => fmtMinSec(+v), stepSize: niceStep(range) },
 });
 /** Eje de diferencias (±m:ss) con el cero marcado */
 const deltaAxis = (range: number) => ({
@@ -98,9 +93,6 @@ const hollow = {
   pointBorderWidth: 2,
   pointHitRadius: 12,
 };
-/** «HYROX Madrid» → «Madrid» para leyendas y ejes */
-const shortName = (event: string): string => event.replace(/^HYROX\s+/i, '');
-
 /** Reparto del tiempo para la barra segmentada */
 export function breakdownParts(race: HyroxRace): BarPart[] {
   const color = {
@@ -112,94 +104,14 @@ export function breakdownParts(race: HyroxRace): BarPart[] {
     label: p.label,
     value: p.sec,
     color: color[p.key],
-    text: fmtDuration(p.sec),
+    text: fmtClock(p.sec),
   }));
 }
 
-type SplitsConfig = ChartConfiguration<'bar' | 'line', (number | null)[], string>;
-
 /**
- * Tramo a tramo: 16 barras, running y estaciones en dos series (con leyenda) y la cifra encima si
- * cabe. Con otra carrera, su tiempo en cada tramo es un punto hueco gris sobre la barra.
- */
-export function splitsChart(race: HyroxRace, other: HyroxRace | null = null): SplitsConfig {
-  const seg = raceSegments(race);
-  const theirs = other ? raceSegments(other) : [];
-  const bar = {
-    borderRadius: 4,
-    borderSkipped: 'start' as const,
-    grouped: false,
-    barPercentage: 0.78,
-    categoryPercentage: 0.9,
-    maxBarThickness: 24,
-  };
-  const top = Math.max(...seg.map((s) => s.sec), ...theirs.map((s) => s.sec));
-  const datasets: SplitsConfig['data']['datasets'] = [
-    {
-      label: 'Running',
-      data: seg.map((s) => (s.kind === 'run' ? s.sec : null)),
-      backgroundColor: RACE_COLORS.run,
-      hoverBackgroundColor: rgba(RACE_COLORS.run, 0.85),
-      ...bar,
-    },
-    {
-      label: 'Estaciones',
-      data: seg.map((s) => (s.kind === 'station' ? s.sec : null)),
-      backgroundColor: RACE_COLORS.station,
-      hoverBackgroundColor: rgba(RACE_COLORS.station, 0.85),
-      ...bar,
-    },
-  ];
-  if (other)
-    datasets.push({
-      type: 'line',
-      label: shortName(other.event),
-      data: theirs.map((s) => s.sec),
-      showLine: false,
-      borderColor: RACE_COLORS.other,
-      backgroundColor: RACE_COLORS.surface,
-      order: -1,
-      ...hollow,
-    });
-  return {
-    type: 'bar',
-    data: { labels: seg.map((s) => s.short), datasets },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: {
-          position: 'top',
-          align: 'end',
-          labels: { sort: (a, b) => (a.datasetIndex ?? 0) - (b.datasetIndex ?? 0) },
-        },
-        tooltip: {
-          filter: (item: TooltipItem<'bar' | 'line'>) => item.raw != null,
-          itemSort: (a, b) => a.datasetIndex - b.datasetIndex,
-          callbacks: {
-            title: (items: TooltipItem<'bar' | 'line'>[]) => seg[items[0].dataIndex].label,
-            label: (c: TooltipItem<'bar' | 'line'>) => {
-              const sec = c.raw as number;
-              if (c.datasetIndex < 2) return fmtTime(sec);
-              const diff = seg[c.dataIndex].sec - sec;
-              return `${shortName(other!.event)}: ${fmtTime(sec)} (${fmtDelta(diff)})`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: categoryAxis,
-        y: { ...timeAxis(top), beginAtZero: true, grace: '12%' },
-      },
-    },
-    plugins: [hoverGuide<'bar' | 'line'>(), barValueLabels<'bar' | 'line'>((v) => fmtMinSec(v))],
-  };
-}
-
-/**
- * Ritmo de las 8 vueltas de 1 km frente a la media, con la mejor y la peor señaladas. Con otra
- * carrera, sus vueltas van en gris con punto hueco.
+ * Ritmo de las 8 vueltas de 1 km frente a la media (línea de puntos), con la mejor y la peor
+ * señaladas. Con otra carrera, sus vueltas van en gris con punto hueco. Sin leyenda dentro: la ficha
+ * usa las mismas dos marcas en todas partes y dentro de la gráfica se pisaría con las notas.
  */
 export function lapsChart(
   race: HyroxRace,
@@ -210,24 +122,22 @@ export function lapsChart(
   const radius = race.runs.map((_, i) => (i === best.index || i === worst.index ? 5.5 : 4));
   const datasets: ChartConfiguration<'line'>['data']['datasets'] = [
     {
-      label: shortName(race.event),
+      label: shortEvent(race.event),
       data: race.runs,
-      borderColor: RACE_COLORS.run,
-      backgroundColor: wash(RACE_COLORS.run, 0.16),
+      borderColor: RACE_COLORS.mine,
+      backgroundColor: wash(RACE_COLORS.mine, 0.1),
       fill: 'origin',
       borderWidth: 2,
       tension: 0.3,
-      ...ringed(RACE_COLORS.run),
+      ...ringed(RACE_COLORS.mine),
       pointRadius: radius,
     },
     {
-      label: `Media (${fmtTime(avg)})`,
+      label: 'Media',
       data: race.runs.map(() => avg),
       borderColor: RACE_COLORS.neutral,
       borderWidth: 1.5,
       borderDash: [2, 4],
-      // En la leyenda, una raya (no un círculo hueco, que es el de la otra carrera)
-      pointStyle: 'line',
       pointRadius: 0,
       pointHoverRadius: 0,
       pointHitRadius: 0,
@@ -235,7 +145,7 @@ export function lapsChart(
   ];
   if (other)
     datasets.push({
-      label: shortName(other.event),
+      label: shortEvent(other.event),
       data: other.runs,
       borderColor: RACE_COLORS.other,
       borderWidth: 2,
@@ -256,16 +166,16 @@ export function lapsChart(
       interaction: { mode: 'index', intersect: false },
       layout: { padding: { top: 6 } },
       plugins: {
-        legend: { position: 'top', align: 'end' },
+        legend: { display: false },
         tooltip: {
           filter: (item: TooltipItem<'line'>) => item.datasetIndex !== 1 || !other,
           callbacks: {
             label: (c: TooltipItem<'line'>) => {
               const sec = c.raw as number;
               if (c.datasetIndex === 0)
-                return `Vuelta: ${fmtTime(sec)} (${fmtDelta(sec - avg)} vs. media)`;
-              if (c.datasetIndex === 1) return `Media: ${fmtTime(sec)}`;
-              return `${shortName(other!.event)}: ${fmtTime(sec)} (${fmtDelta(race.runs[c.dataIndex] - sec)})`;
+                return `Vuelta: ${fmtMinSec(sec)} (${fmtDelta(sec - avg)} vs. media)`;
+              if (c.datasetIndex === 1) return `Media: ${fmtMinSec(sec)}`;
+              return `${shortEvent(other!.event)}: ${fmtMinSec(sec)} (${fmtDelta(race.runs[c.dataIndex] - sec)})`;
             },
           },
         },
@@ -279,12 +189,15 @@ export function lapsChart(
   };
 }
 
-/** Diferencias tramo a tramo con otra carrera: barras horizontales divergentes con su cifra */
+/**
+ * Diferencias con otra carrera, de lo que más se ganó a lo que más se perdió: barras horizontales
+ * divergentes con su cifra (el signo ya dice si es más rápido o más lento)
+ */
 export function deltaChart(
   rows: readonly SegmentDelta[],
   otherName: string,
 ): ChartConfiguration<'bar'> {
-  const parts = rows.filter((r) => r.kind !== 'total');
+  const parts = rows.filter((r) => r.kind !== 'total').sort((a, b) => a.delta - b.delta);
   const bar = {
     borderRadius: 4,
     grouped: false,
@@ -317,13 +230,13 @@ export function deltaChart(
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false, axis: 'y' },
       plugins: {
-        legend: { position: 'top', align: 'end' },
+        legend: { display: false },
         tooltip: {
           filter: (item: TooltipItem<'bar'>) => item.raw != null,
           callbacks: {
             label: (c: TooltipItem<'bar'>) => {
               const r = parts[c.dataIndex];
-              return `${fmtDelta(r.delta)} (${fmtTime(r.sec)} frente a ${fmtTime(r.otherSec)} en ${otherName})`;
+              return `${fmtDelta(r.delta)} (${fmtMinSec(r.sec)} frente a ${fmtMinSec(r.otherSec)} en ${otherName})`;
             },
           },
         },
@@ -331,7 +244,9 @@ export function deltaChart(
       scales: {
         x: {
           ...deltaAxis(Math.max(10, spread([0, ...parts.map((r) => r.delta)]))),
-          grace: '14%',
+          // Sitio para la cifra de la barra más larga, a uno y otro lado del cero
+          suggestedMin: Math.min(0, ...parts.map((r) => r.delta)) * 1.35,
+          suggestedMax: Math.max(0, ...parts.map((r) => r.delta)) * 1.35,
         },
         y: { ...categoryAxis, ticks: { autoSkip: false, font: { size: 11 } } },
       },
@@ -397,7 +312,11 @@ export function gapChart(
       },
       scales: {
         x: categoryAxis,
-        y: { ...deltaAxis(Math.max(20, spread([0, ...points.map((p) => p.gap)]))), grace: '20%' },
+        y: {
+          ...deltaAxis(Math.max(20, spread([0, ...points.map((p) => p.gap)]))),
+          suggestedMin: Math.min(0, ...points.map((p) => p.gap)) * 1.2,
+          suggestedMax: Math.max(0, ...points.map((p) => p.gap)) * 1.2,
+        },
       },
     },
     plugins: [
@@ -410,127 +329,6 @@ export function gapChart(
           place: final >= 0 ? 'above' : 'below',
         },
       ]),
-    ],
-  };
-}
-
-/** Evolución del tiempo total, de la carrera más antigua a la más reciente, con la PB señalada */
-export function evolutionChart(races: readonly HyroxRace[]): ChartConfiguration<'line'> {
-  const list = [...races].sort((a, b) => a.date.localeCompare(b.date));
-  const best = list.reduce((b, r, i) => (r.totalSec < list[b].totalSec ? i : b), 0);
-  const last = list.length - 1;
-  const notes: PointNote[] = [
-    { datasetIndex: 0, index: best, text: `PB ${fmtDuration(list[best].totalSec)}` },
-  ];
-  if (last !== best)
-    notes.push({ datasetIndex: 0, index: last, text: fmtDuration(list[last].totalSec) });
-  return {
-    type: 'line',
-    data: {
-      labels: list.map((r) => shortName(r.event)),
-      datasets: [
-        {
-          label: 'Tiempo total',
-          data: list.map((r) => r.totalSec),
-          borderColor: RACE_COLORS.run,
-          backgroundColor: wash(RACE_COLORS.run, 0.22),
-          fill: true,
-          borderWidth: 2,
-          tension: 0.3,
-          ...ringed(RACE_COLORS.run, 5),
-          pointRadius: list.map((_, i) => (i === best ? 6.5 : 5)),
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      layout: { padding: { top: 8, left: 6, right: 6 } },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            title: (items: TooltipItem<'line'>[]) => {
-              const r = list[items[0].dataIndex];
-              return `${r.event} · ${fmtDmy(r.date)}`;
-            },
-            label: (c: TooltipItem<'line'>) =>
-              `${fmtDuration(c.raw as number)} · ${list[c.dataIndex].division}`,
-          },
-        },
-      },
-      scales: {
-        x: { ...categoryAxis, offset: true },
-        y: {
-          ...timeAxis(Math.max(120, spread(list.map((r) => r.totalSec))) * 1.3, fmtDuration),
-          grace: '22%',
-        },
-      },
-    },
-    plugins: [hoverGuide<'line'>(), pointNotes<'line'>(notes)],
-  };
-}
-
-/**
- * De dónde viene la mejora: running, estaciones y Roxzone de cada carrera frente a la primera, en
- * un solo eje de diferencias (menos es mejor). Cada línea lleva su cifra final.
- */
-export function blocksChart(trend: readonly BlockTrend[]): ChartConfiguration<'line'> {
-  const series = [
-    { key: 'run', label: 'Running', color: RACE_COLORS.run },
-    { key: 'stations', label: 'Estaciones', color: RACE_COLORS.station },
-    { key: 'roxzone', label: 'Roxzone', color: RACE_COLORS.roxzone },
-  ] as const;
-  const last = trend.length - 1;
-  const values = trend.flatMap((t) => [t.run, t.stations, t.roxzone]);
-  return {
-    type: 'line',
-    data: {
-      labels: trend.map((t) => shortName(t.race.event)),
-      datasets: series.map((s) => ({
-        label: s.label,
-        data: trend.map((t) => t[s.key]),
-        borderColor: s.color,
-        backgroundColor: s.color,
-        borderWidth: 2,
-        tension: 0.25,
-        ...ringed(s.color),
-      })),
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      layout: { padding: { top: 4, left: 6, right: 6 } },
-      plugins: {
-        legend: { position: 'top', align: 'end' },
-        tooltip: {
-          callbacks: {
-            title: (items: TooltipItem<'line'>[]) => {
-              const r = trend[items[0].dataIndex].race;
-              return `${r.event} · ${fmtDmy(r.date)}`;
-            },
-            label: (c: TooltipItem<'line'>) =>
-              `${c.dataset.label}: ${fmtDelta(c.raw as number)} vs. ${shortName(trend[0].race.event)}`,
-          },
-        },
-      },
-      scales: {
-        x: { ...categoryAxis, offset: true },
-        y: { ...deltaAxis(Math.max(30, spread([0, ...values]))), grace: '18%' },
-      },
-    },
-    plugins: [
-      hoverGuide<'line'>(),
-      pointNotes<'line'>(
-        series.map((s, i) => ({
-          datasetIndex: i,
-          index: last,
-          text: fmtDelta(trend[last]?.[s.key] ?? 0),
-          place: (trend[last]?.[s.key] ?? 0) < 0 ? 'below' : 'above',
-        })),
-      ),
     ],
   };
 }

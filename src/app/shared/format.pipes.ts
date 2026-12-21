@@ -1,5 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import {
+  fmtClock,
   fmtDay,
   fmtDecimal,
   fmtDelta,
@@ -8,7 +9,6 @@ import {
   fmtGap,
   fmtPace,
   fmtSplit500,
-  fmtTime,
 } from '../domain/format';
 
 /** 2026-10-07 → 07/10/2026 */
@@ -35,11 +35,11 @@ export class FmtDecimalPipe implements PipeTransform {
   }
 }
 
-/** Segundos → mm:ss */
-@Pipe({ name: 'mmss' })
-export class FmtTimePipe implements PipeTransform {
-  transform(totalSec: number | null | undefined): string {
-    return totalSec == null ? '' : fmtTime(totalSec);
+/** Segundos → 4:22, 58:03, 1:21:15 */
+@Pipe({ name: 'clock' })
+export class FmtClockPipe implements PipeTransform {
+  transform(sec: number | null | undefined): string {
+    return sec == null ? '' : fmtClock(sec);
   }
 }
 
@@ -87,7 +87,7 @@ export const FORMAT_PIPES = [
   FmtDmyPipe,
   FmtDayPipe,
   FmtDecimalPipe,
-  FmtTimePipe,
+  FmtClockPipe,
   FmtDurationPipe,
   FmtDeltaPipe,
   FmtGapPipe,

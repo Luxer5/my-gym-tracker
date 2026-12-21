@@ -18,11 +18,12 @@ import {
   sliderRange,
   valuesFromRace,
 } from '../../domain/estimator';
-import { fmtDuration, fmtGap } from '../../domain/format';
-import { RACE_LAPS, RACE_STATIONS, sortRaces } from '../../domain/race';
+import { fmtClock, fmtGap } from '../../domain/format';
+import { RACE_LAPS, RACE_STATIONS, shortEvent, sortRaces } from '../../domain/race';
 import { CountUpDirective } from '../../shared/count-up.directive';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { FORMAT_PIPES } from '../../shared/format.pipes';
+import { IconComponent } from '../../shared/icon.component';
 import { BarPart, SegmentedBarComponent } from '../../shared/segmented-bar.component';
 import { SkeletonComponent } from '../../shared/skeleton.component';
 import { RACE_COLORS } from './race-charts';
@@ -37,6 +38,7 @@ import { RACE_COLORS } from './race-charts';
     RouterLink,
     CountUpDirective,
     EmptyStateComponent,
+    IconComponent,
     SegmentedBarComponent,
     SkeletonComponent,
     ...FORMAT_PIPES,
@@ -46,8 +48,9 @@ import { RACE_COLORS } from './race-charts';
 })
 export class EstimatorComponent {
   protected readonly store = inject(TrainingStore);
-  protected readonly fmtDuration = fmtDuration;
-  /** Parte recorrida de un deslizador (para pintar su pista hasta el pulgar), en % */
+  protected readonly clock = fmtClock;
+  protected readonly short = shortEvent;
+  /** Punto de un deslizador, en %: hasta dónde se pinta su pista y dónde quedó la carrera */
   protected readonly fill = (value: number, r: SliderRange): string =>
     `${Math.min(100, Math.max(0, ((value - r.min) / (r.max - r.min || 1)) * 100))}%`;
 
@@ -86,29 +89,36 @@ export class EstimatorComponent {
     return this.delta() ? `${fmtGap(this.delta())} que ${r.event}` : `Igual que ${r.event}`;
   });
 
+  /** Cuanto más rápido que la carrera de partida, más ancha la cifra (±10 % de punta a punta) */
+  protected readonly k = computed(() => {
+    const base = this.race()?.totalSec || 1;
+    return Math.min(1, Math.max(0, 0.5 - (this.delta() / base) * 5));
+  });
+
   protected readonly parts = computed((): BarPart[] => {
     const e = this.result();
     if (!e) return [];
     return [
-      { label: 'Running', value: e.run, color: RACE_COLORS.run, text: fmtDuration(e.run) },
+      { label: 'Running', value: e.run, color: RACE_COLORS.run, text: fmtClock(e.run) },
       {
         label: 'Estaciones',
         value: e.stations,
         color: RACE_COLORS.station,
-        text: fmtDuration(e.stations),
+        text: fmtClock(e.stations),
       },
-      { label: 'Roxzone', value: e.rox, color: RACE_COLORS.roxzone, text: fmtDuration(e.rox) },
+      { label: 'Roxzone', value: e.rox, color: RACE_COLORS.roxzone, text: fmtClock(e.rox) },
     ];
   });
 
   /** El running se ajusta por ritmo medio (s/km); el total es ritmo × 8 */
-  private readonly basePace = computed(() => Math.round((this.baseValues()?.run ?? 0) / RACE_LAPS));
+  protected readonly basePace = computed(() =>
+    Math.round((this.baseValues()?.run ?? 0) / RACE_LAPS),
+  );
   protected readonly pace = computed(() => Math.round((this.values()?.run ?? 0) / RACE_LAPS));
   protected readonly paceDelta = computed(() => this.pace() - this.basePace());
   protected readonly paceRange = computed(() => sliderRange(this.basePace(), RANGE_FACTORS.run));
-  protected readonly roxRange = computed(() =>
-    sliderRange(this.baseValues()?.rox ?? 0, RANGE_FACTORS.rox),
-  );
+  protected readonly baseRox = computed(() => this.baseValues()?.rox ?? 0);
+  protected readonly roxRange = computed(() => sliderRange(this.baseRox(), RANGE_FACTORS.rox));
   protected readonly stations = computed(() => {
     const b = this.baseValues();
     const v = this.values();
@@ -129,9 +139,7 @@ export class EstimatorComponent {
   protected readonly runDelta = computed(
     () => (this.values()?.run ?? 0) - (this.baseValues()?.run ?? 0),
   );
-  protected readonly roxDelta = computed(
-    () => (this.values()?.rox ?? 0) - (this.baseValues()?.rox ?? 0),
-  );
+  protected readonly roxDelta = computed(() => (this.values()?.rox ?? 0) - this.baseRox());
 
   private num(e: Event): number {
     return +(e.target as HTMLInputElement).value;

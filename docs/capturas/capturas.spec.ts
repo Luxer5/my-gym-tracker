@@ -186,6 +186,18 @@ function shooter(page: Page): Shot {
   };
 }
 
+/**
+ * Deja la repetición de la carrera parada en un punto (0-16), como se ve al usarla: con movimiento,
+ * que es cuando sale el botón de reproducir
+ */
+async function midRace(page: Page, place: number): Promise<void> {
+  await page.getByLabel('Momento de la carrera').fill(String(place));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.getByRole('button', { name: 'Seguir' })).toBeVisible();
+  await page.waitForTimeout(1500); // las entradas de la página
+  await top(page);
+}
+
 const top = (page: Page) => page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
 test.describe('README · escritorio', () => {
@@ -279,21 +291,26 @@ test.describe('README · escritorio', () => {
 
     // Carreras: importar pegando el resultado oficial (texto de ejemplo ficticio)
     await goTab(page, /Carreras/);
-    await page.getByRole('link', { name: '+ Importar carrera' }).click();
+    await page.getByRole('link', { name: 'Importar carrera' }).click();
     await page.getByLabel('Resultado copiado').fill(PASTE_DESKTOP);
     await expect(page.locator('#parse-status')).toContainText('16 de 16 tramos');
     await page.getByLabel('Nota (opcional)').fill('Mucho calor en la nave');
     await top(page);
     await shot('carreras-importar', { full: true });
     await page.getByRole('button', { name: 'Guardar carrera' }).click();
+
+    // Mejor marca oficial
+    await expect(page.locator('.party')).toBeVisible();
+    await shot('carrera-record');
+    await page.getByRole('button', { name: 'Ver la carrera' }).click();
+
+    // La ficha, con la repetición a mitad de carrera
     await expect(page.locator('#race-total')).toHaveText('1:19:25');
-    await page.waitForTimeout(900); // animación de entrada de las gráficas
-    await top(page);
+    await midRace(page, 9.6);
     await shot('carrera', { full: true });
 
-    await page.getByRole('link', { name: '← Carreras' }).click();
-    await expect(page.locator('.race-card')).toHaveCount(3);
-    await page.waitForTimeout(900);
+    await page.locator('.back-link').click();
+    await expect(page.locator('.race-row')).toHaveCount(3);
     await shot('carreras', { full: true });
 
     // Estimador: un par de ajustes sobre la última carrera
@@ -341,12 +358,11 @@ test.describe('README · móvil', () => {
     await shot('movil-estacion');
 
     await goTab(page, /Carreras/);
-    await page.waitForTimeout(900);
-    await shot('movil-carreras');
-    await page.locator('.race-card', { hasText: 'HYROX Madrid' }).click();
-    await expect(page.locator('#race-total')).toHaveText('1:21:15');
-    await page.waitForTimeout(900);
     await top(page);
+    await shot('movil-carreras');
+    await page.locator('.race-row', { hasText: 'HYROX Madrid' }).click();
+    await expect(page.locator('#race-total')).toHaveText('1:21:15');
+    await midRace(page, 7.6);
     await shot('movil-carrera');
 
     await goTab(page, /Ritmos/);

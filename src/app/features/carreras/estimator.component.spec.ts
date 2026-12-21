@@ -54,9 +54,9 @@ describe('EstimatorComponent', () => {
     expect(total()).toBe('1:18:27');
     const delta = el.querySelector('#est-delta')!;
     expect(textOf(delta)).toBe('2:48 más rápido que HYROX Madrid');
-    expect(delta.classList).toContain('hero-delta--good');
+    expect(delta.classList).toContain('delta-good');
     const rows = [...el.querySelectorAll('#est-table tbody tr')].map((r) => rowText(r));
-    expect(rows.at(-1)).toBe('Roxzone 06:38 05:00 −1:38');
+    expect(rows.at(-1)).toBe('Roxzone 6:38 5:00 −1:38');
   });
 
   it('reset goes back to the race values', () => {

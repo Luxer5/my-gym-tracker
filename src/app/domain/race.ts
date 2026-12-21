@@ -1,5 +1,7 @@
 import { HyroxRace, HyroxTest } from '../core/models';
-import { fmtDuration, fmtPace, fmtTime } from './format';
+import { fmtDelta, fmtDuration, fmtMinSec, fmtPace } from './format';
+import { Lane, inverse, lanes } from './lanes';
+import { ProgressPoint, timeline } from './progression';
 
 /** Número de vueltas de running y de estaciones de una carrera HYROX */
 export const RACE_LAPS = 8;
@@ -50,6 +52,9 @@ export const RACE_DIVISIONS = [
   'HYROX Doubles Mixed',
   'HYROX Relay',
 ] as const;
+
+/** «HYROX Madrid» → «Madrid»: junto a otras carreras, el nombre de la prueba sobra */
+export const shortEvent = (event: string): string => event.replace(/^HYROX\s+/i, '');
 
 export const runLabel = (i: number): string => `Running ${i + 1}`;
 
@@ -156,16 +161,16 @@ export function raceInsights(race: HyroxRace): string[] {
   const slow = slowestStation(race);
   const out = [
     `Corriste ${fmtDuration(run.sec)} (${pct(run.share)} del total) a una media de ${fmtPace(avgRun(race))}.`,
-    `Tu vuelta más rápida fue la ${best.index + 1} (${fmtTime(best.sec)}) y la más lenta la ${worst.index + 1} (${fmtTime(worst.sec)}).`,
+    `Tu vuelta más rápida fue la ${best.index + 1} (${fmtMinSec(best.sec)}) y la más lenta la ${worst.index + 1} (${fmtMinSec(worst.sec)}).`,
   ];
   if (fade > 5)
-    out.push(`En la segunda mitad perdiste ${fmtTime(fade)} por km respecto a la primera.`);
+    out.push(`En la segunda mitad perdiste ${fmtMinSec(fade)} por km respecto a la primera.`);
   else if (fade < -5)
-    out.push(`Acabaste más fuerte: la segunda mitad fue ${fmtTime(-fade)} por km más rápida.`);
+    out.push(`Acabaste más fuerte: la segunda mitad fue ${fmtMinSec(-fade)} por km más rápida.`);
   else out.push('Mantuviste el ritmo de running de principio a fin.');
   out.push(
-    `La estación más larga fue ${RACE_STATIONS[slow.index].label} (${fmtTime(slow.sec)}).`,
-    `En la Roxzone pasaste ${fmtTime(rox.sec)} (${pct(rox.share)} del total).`,
+    `La estación más larga fue ${RACE_STATIONS[slow.index].label} (${fmtMinSec(slow.sec)}).`,
+    `En la Roxzone pasaste ${fmtMinSec(rox.sec)} (${pct(rox.share)} del total).`,
   );
   return out;
 }
@@ -198,59 +203,6 @@ export function compareRaces(race: HyroxRace, other: HyroxRace): SegmentDelta[] 
     { label: 'Roxzone', kind: 'roxzone', ...rox, delta: rox.sec - rox.otherSec },
     { label: 'Total', kind: 'total', ...tot, delta: tot.sec - tot.otherSec },
   ];
-}
-
-export interface GapPoint {
-  /** «Salida», «Tras SkiErg»… */
-  label: string;
-  /** Etiqueta corta del eje */
-  short: string;
-  /** Ventaja acumulada en segundos: positivo = por delante de la otra carrera */
-  gap: number;
-}
-
-/**
- * Ventaja acumulada tramo a tramo sobre otra carrera, como en un gráfico de diferencias de una
- * carrera de coches: empieza en 0 y el último punto («Meta») es la diferencia de tiempo oficial
- * (incluye la Roxzone, que no se conoce tramo a tramo).
- */
-export function raceGap(race: HyroxRace, other: HyroxRace): GapPoint[] {
-  const theirs = raceSegments(other);
-  let acc = 0;
-  return [
-    { label: 'Salida', short: 'Salida', gap: 0 },
-    ...raceSegments(race).map((s, i) => {
-      acc += theirs[i].sec - s.sec;
-      return { label: `Tras ${s.label}`, short: s.short, gap: acc };
-    }),
-    { label: 'Meta (con la Roxzone)', short: 'Meta', gap: other.totalSec - race.totalSec },
-  ];
-}
-
-export interface BlockTrend {
-  race: HyroxRace;
-  /** Diferencia con la primera carrera en cada bloque: negativo = más rápido */
-  run: number;
-  stations: number;
-  roxzone: number;
-}
-
-/** Running, estaciones y Roxzone de cada carrera frente a la primera, de la más antigua a la más reciente */
-export function blockTrend(list: readonly HyroxRace[]): BlockTrend[] {
-  const sorted = [...list].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt),
-  );
-  if (!sorted.length) return [];
-  const [run0, st0, rox0] = raceBreakdown(sorted[0]);
-  return sorted.map((race) => {
-    const [run, st, rox] = raceBreakdown(race);
-    return {
-      race,
-      run: run.sec - run0.sec,
-      stations: st.sec - st0.sec,
-      roxzone: rox.sec - rox0.sec,
-    };
-  });
 }
 
 /** Carreras de la más reciente a la más antigua */
@@ -289,19 +241,93 @@ export function raceCards(list: readonly HyroxRace[]): RaceCard[] {
   });
 }
 
-export interface RacesSummary {
-  count: number;
-  best: HyroxRace | null;
-  /** Mejora desde la primera carrera de la división de la mejor marca (segundos ganados) */
-  improvement: number;
+/** Calles de las carreras: dónde iría cada una cuando la mejor cruza la meta */
+export const raceLanes = (list: readonly HyroxRace[]): Lane[] =>
+  lanes(list, {
+    speed: (r) => inverse(r.totalSec),
+    text: (r) => fmtDuration(r.totalSec),
+    gap: (r, best) => fmtDelta(r.totalSec - best.totalSec),
+  });
+
+/** Evolución del tiempo oficial: más rápido queda arriba */
+export const raceTimeline = (list: readonly HyroxRace[]): ProgressPoint[] =>
+  timeline(
+    list.map((r) => ({ date: r.date, value: r.totalSec })),
+    { lowerIsBetter: true },
+  );
+
+const fastest = (list: readonly HyroxRace[]): HyroxRace | null =>
+  list.reduce<HyroxRace | null>((b, r) => (!b || r.totalSec < b.totalSec ? r : b), null);
+
+/**
+ * La carrera que mejora una nueva: la más rápida hasta ahora de su división. null si no la mejora o
+ * si es la primera (no hay nada que superar).
+ */
+export function beatenRace(
+  list: readonly HyroxRace[],
+  race: Pick<HyroxRace, 'division' | 'totalSec'>,
+): HyroxRace | null {
+  const best = fastest(list.filter((r) => r.division === race.division));
+  return best && race.totalSec < best.totalSec ? best : null;
 }
 
-export function racesSummary(list: readonly HyroxRace[]): RacesSummary {
-  if (!list.length) return { count: 0, best: null, improvement: 0 };
-  const best = list.reduce((b, r) => (r.totalSec < b.totalSec ? r : b));
-  const sameDiv = list.filter((r) => r.division === best.division);
-  const first = sameDiv.reduce((f, r) => (r.date < f.date ? r : f));
-  return { count: list.length, best, improvement: Math.max(0, first.totalSec - best.totalSec) };
+export interface BlockGain {
+  key: RacePart['key'];
+  label: string;
+  /** Tiempo en la primera carrera y en la mejor */
+  from: number;
+  to: number;
+  /** to − from: negativo = más rápido */
+  delta: number;
+  /** Tamaño del cambio frente al mayor de los tres (0-1) */
+  size: number;
+}
+
+/** Cuánto cambian running, estaciones y Roxzone de una carrera a otra */
+export function blockGains(from: HyroxRace, to: HyroxRace): BlockGain[] {
+  const before = raceBreakdown(from);
+  const rows = raceBreakdown(to).map((p, i) => ({
+    key: p.key,
+    label: p.label,
+    from: before[i].sec,
+    to: p.sec,
+    delta: p.sec - before[i].sec,
+  }));
+  const top = Math.max(...rows.map((r) => Math.abs(r.delta))) || 1;
+  return rows.map((r) => ({ ...r, size: Math.abs(r.delta) / top }));
+}
+
+export interface RacesOverview {
+  count: number;
+  best: HyroxRace | null;
+  /** Primera carrera de la división de la mejor marca */
+  first: HyroxRace | null;
+  /** Segundos ganados desde ella */
+  improvement: number;
+  /** Evolución en esa división (vacía con una sola carrera) */
+  points: ProgressPoint[];
+  /** De dónde viene la mejora (vacío si aún no hay) */
+  gains: BlockGain[];
+}
+
+/**
+ * La mejor marca y cómo se ha llegado a ella. Solo cuentan las carreras de su división: un relevo o
+ * un Doubles no se comparan con una individual.
+ */
+export function racesOverview(list: readonly HyroxRace[]): RacesOverview {
+  const best = fastest(list);
+  if (!best) return { count: 0, best, first: null, improvement: 0, points: [], gains: [] };
+  const same = list.filter((r) => r.division === best.division);
+  const first = same.reduce((f, r) => (r.date < f.date ? r : f));
+  const improvement = first.totalSec - best.totalSec;
+  return {
+    count: list.length,
+    best,
+    first,
+    improvement,
+    points: raceTimeline(same),
+    gains: improvement > 0 ? blockGains(first, best) : [],
+  };
 }
 
 export interface TrainingComparison {

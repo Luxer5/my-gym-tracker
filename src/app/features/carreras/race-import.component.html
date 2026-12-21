@@ -1,9 +1,10 @@
 <section id="race-import">
-  <a class="back-link" routerLink="/carreras">← Carreras</a>
+  <a class="back-link" routerLink="/carreras"><svg appIcon="back"></svg>Carreras</a>
   <div class="section-head">
-    <h1 class="section-title">
-      Importar carrera<small>Desde tu resultado oficial de HYROX</small>
-    </h1>
+    <div>
+      <h1 class="section-title">Importar carrera</h1>
+      <p class="section-sub">Desde tu resultado oficial de HYROX</p>
+    </div>
   </div>
 
   <ol class="import-steps">
@@ -87,12 +88,15 @@
               <span class="parse-source">Leído de tu ficha oficial</span>
             }
             @if (p.found) {
-              <strong>{{ p.found === 16 ? '✓' : '⚠' }} {{ p.found }} de 16 tramos</strong>
+              <strong
+                ><svg [appIcon]="p.found === 16 ? 'check' : 'alert'"></svg> {{ p.found }} de 16
+                tramos</strong
+              >
               @if (p.totalSec) {
-                <span>· Total {{ p.totalSec | dur }}</span>
+                <span>Total {{ p.totalSec | clock }}</span>
               }
               @if (p.roxzoneSec) {
-                <span>· Roxzone {{ p.roxzoneSec | mmss }}</span>
+                <span>Roxzone {{ p.roxzoneSec | clock }}</span>
               }
               @if (p.missing.length) {
                 <span class="parse-missing">Falta: {{ p.missing.join(', ') }}</span>
@@ -234,9 +238,9 @@
                 />
                 @if (splits(); as s) {
                   <span class="field-hint" id="race-sum-hint">
-                    Tramos: {{ s.sum | dur }}
+                    Tramos: {{ s.sum | clock }}
                     @if (computedTotal(); as t) {
-                      · con Roxzone: {{ t | dur }}
+                      · con Roxzone: {{ t | clock }}
                     }
                   </span>
                 }

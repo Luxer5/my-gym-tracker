@@ -134,10 +134,6 @@ ul {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.muted {
-  color: var(--text-2);
-  font-weight: 400;
-}
 
 /* Títulos: la misma letra, ancha y con peso */
 .logo,
@@ -148,7 +144,6 @@ ul {
 .chart-title,
 .step-title,
 .modal-title,
-.race-name,
 .party-title {
   font-weight: 800;
   font-stretch: 118%;
@@ -156,11 +151,8 @@ ul {
   line-height: 1.1;
 }
 /* Cifras: tabulares, para que no bailen al cambiar */
-.summary-val,
-.race-time,
-.hero-value,
-.stat-value,
 .stat-delta,
+.block-val,
 .slider-value,
 .pace-input,
 .fav-main,
@@ -397,8 +389,10 @@ main > :not(router-outlet) {
 .back-link {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  margin-bottom: 0.5rem;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin: -0.25rem 0 0.25rem -0.25rem;
+  padding-right: 0.5rem;
   font-weight: 600;
   color: var(--text-2);
   text-decoration: none;
@@ -420,29 +414,6 @@ main > :not(router-outlet) {
 .block-note {
   font-size: 0.9375rem;
   color: var(--text-2);
-}
-.summary-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.75rem;
-  margin-bottom: 1.75rem;
-}
-.summary-val {
-  font-size: 2.25rem;
-  font-weight: 780;
-  font-stretch: 108%;
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-.summary-lbl {
-  margin-top: 0.4rem;
-  font-size: 0.875rem;
-  color: var(--text-2);
-}
-.summary-divider {
-  width: 1px;
-  align-self: stretch;
-  background: var(--line);
 }
 .filters {
   display: flex;
@@ -920,6 +891,9 @@ input[type='range']::-moz-range-thumb {
 }
 .item-tag--good {
   color: var(--good);
+}
+.item-tag--bad {
+  color: var(--bad);
 }
 .item-group {
   margin-top: 0.75rem;
@@ -1569,7 +1543,9 @@ input.ruler-range {
   padding-bottom: 12px;
 }
 .party-title {
+  margin-bottom: 0.25rem;
   font-size: clamp(2.5rem, 14cqi, 3.5rem);
+  line-height: 1.05;
   font-weight: 880;
   font-stretch: 122%;
 }
@@ -1585,6 +1561,10 @@ input.ruler-range {
 }
 .party-num.is-long {
   font-size: clamp(72px, 25cqi, 112px);
+}
+/* Con horas: «1:19:25» */
+.party-num.is-hours {
+  font-size: clamp(58px, 19.4cqi, 91px);
 }
 .party-gain {
   display: flex;
@@ -1673,7 +1653,7 @@ input.ruler-range {
   .party-title {
     font-size: 2.25rem;
   }
-  .party-num {
+  .party-num:not(.is-hours) {
     font-size: 88px;
   }
 }
@@ -1710,10 +1690,12 @@ input.ruler-range {
 .table-toggle {
   margin-top: 0.5rem;
 }
-.table-toggle summary::-webkit-details-marker {
+.table-toggle summary::-webkit-details-marker,
+.bookmarklet-install summary::-webkit-details-marker {
   display: none;
 }
-.table-toggle summary::before {
+.table-toggle summary::before,
+.bookmarklet-install summary::before {
   content: '';
   width: 0.45em;
   height: 0.45em;
@@ -1723,7 +1705,8 @@ input.ruler-range {
   transform: rotate(-45deg);
   transition: transform var(--dur-3) var(--ease-spring);
 }
-.table-toggle[open] summary::before {
+.table-toggle[open] summary::before,
+.bookmarklet-install[open] summary::before {
   transform: rotate(45deg);
 }
 .history-entry {
@@ -1760,6 +1743,9 @@ input.ruler-range {
   padding: 4rem 1.5rem;
   text-align: center;
   color: var(--text-2);
+}
+.empty-action {
+  text-align: center;
 }
 .empty-icon {
   display: block;
@@ -1866,26 +1852,10 @@ input.ruler-range {
 }
 
 /* ── 10. TARJETAS, GRÁFICAS Y TABLAS ─────────────────────────── */
-.race-card,
 .chart-card,
-.import-step,
-.stat-tile {
+.import-step {
   border-radius: var(--r-card);
   background: var(--surface);
-}
-.race-card {
-  position: relative;
-  padding: 1.25rem;
-}
-.card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-.card-top > div:first-child {
-  min-width: 0;
 }
 .pb-badge {
   display: inline-flex;
@@ -1921,12 +1891,6 @@ input.ruler-range {
 .step-title {
   font-size: 1.25rem;
 }
-.chart-title .icon {
-  width: 0.85em;
-  height: 0.85em;
-  margin-right: 0.3rem;
-  vertical-align: -0.04em;
-}
 .chart-note {
   font-size: 0.875rem;
   color: var(--text-2);
@@ -1934,9 +1898,6 @@ input.ruler-range {
 .chart-box {
   position: relative;
   height: 300px;
-}
-.chart-box--sm {
-  height: 240px;
 }
 .chart-box--md {
   height: 280px;
@@ -1949,8 +1910,10 @@ input.ruler-range {
   grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 0 1rem;
 }
-.chart-grid--pair {
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+@media (min-width: 900px) {
+  .chart-grid--pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Barra segmentada (reparto del tiempo) */
@@ -1960,11 +1923,6 @@ input.ruler-range {
   height: 48px;
   overflow: hidden;
   border-radius: 10px;
-}
-.seg-bar--thin {
-  height: 10px;
-  margin-top: 0.9rem;
-  border-radius: 4px;
 }
 .seg {
   display: flex;
@@ -1990,11 +1948,6 @@ input.ruler-range {
   align-items: center;
   gap: 0.45rem;
 }
-.seg-legend--inline {
-  margin: 0 0 0.9rem;
-  font-size: 0.875rem;
-}
-.seg-legend--inline .seg-legend-label,
 .seg-legend-pct {
   color: var(--text-2);
 }
@@ -2009,47 +1962,20 @@ input.ruler-range {
   border-radius: 3px;
 }
 
-/* Cifras sueltas */
-.stat-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.6rem;
+.delta-good {
+  color: var(--good);
 }
-.stat-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.875rem 1rem;
+.delta-bad {
+  color: var(--bad);
 }
-.stat-label,
-.stat-sub {
-  font-size: 0.875rem;
-  color: var(--text-2);
-}
-.stat-value {
-  font-size: 1.5rem;
-  font-weight: 780;
-  font-stretch: 106%;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
+/* Diferencia con otra carrera, en una pastilla */
 .stat-delta {
-  align-self: flex-start;
-  margin-top: 0.3rem;
   padding: 0.1rem 0.5rem;
   border-radius: 8px;
   background: var(--surface-2);
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--text-2);
-}
-.delta-good,
-.race-delta--good {
-  color: var(--good);
-}
-.delta-bad,
-.race-delta--bad {
-  color: var(--bad);
 }
 .stat-delta.delta-good {
   background: rgba(123, 227, 171, 0.1);
@@ -2060,7 +1986,65 @@ input.ruler-range {
   color: var(--bad);
 }
 
+/* Las partes de un todo (running, estaciones y Roxzone), cada una con su cifra */
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 2rem;
+  margin-top: 1rem;
+}
+.block {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 0.2rem;
+}
+.block-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9375rem;
+  color: var(--text-1);
+}
+.block-val {
+  font-size: 1.75rem;
+  font-weight: 780;
+  font-stretch: 108%;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.block-sub {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+.block .stat-delta {
+  margin-top: 0.3rem;
+}
+.block-bar {
+  width: 100%;
+  height: 8px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(241, 243, 244, 0.07);
+}
+.block-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--good);
+}
+.block-fill--worse {
+  background: var(--bad);
+}
+
 /* Tablas */
+.cell-note {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-2);
+}
 .data-table {
   width: 100%;
   margin-top: 0.5rem;
@@ -2375,175 +2359,460 @@ input.ruler-range {
 }
 
 /* ── 12. CARRERAS ──────────────────────────────────────────── */
-.race-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  gap: 1rem;
+/* Lista: la mejor marca y una fila por carrera, con su silueta */
+.races-title {
+  margin: 2rem 0 1rem;
 }
-.race-card {
-  display: block;
+.race-row {
+  grid-template-columns: minmax(0, 1fr) 208px 168px 20px;
+  gap: 24px;
+  background: var(--surface);
   color: inherit;
   text-decoration: none;
-  transition:
-    background-color var(--dur-2),
-    transform var(--dur-3) var(--ease-out);
 }
 @media (hover: hover) {
-  .race-card:hover {
+  .race-row:not([aria-current]):hover {
     background: var(--surface-2);
   }
+  .race-row:hover .race-row-go {
+    transform: translateX(4px);
+  }
 }
-.race-card:active {
-  transform: scale(0.985);
-}
-.race-card-top {
+.race-row .item-name {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  min-height: 1.6rem;
+  gap: 2px 0.5rem;
+  font-size: 1.1875rem;
 }
-.race-card-top .pb-badge {
-  margin-left: 0;
+.race-row .pb-badge {
+  margin: 0;
 }
-.race-card-go {
-  position: absolute;
-  right: 1.2rem;
-  top: calc(50% - 10px);
+.race-row-go {
   width: 20px;
   height: 20px;
   color: var(--text-2);
   transition: transform var(--dur-3) var(--ease-spring);
 }
-.race-card:hover .race-card-go {
-  transform: translateX(4px);
+.shape {
+  display: block;
+  width: 100%;
+  height: 64px;
+  fill: #59636b;
 }
-.race-date,
-.race-meta,
-.race-ranks,
-.race-delta {
-  font-size: 0.875rem;
+.shape--best {
+  fill: var(--accent);
 }
-.race-date,
-.race-meta,
-.race-ranks {
-  color: var(--text-2);
+.shape rect {
+  transform-box: fill-box;
+  transform-origin: top;
 }
-.race-name {
-  margin-top: 0.2rem;
-  font-size: 1.25rem;
+.shape .shape-run {
+  transform-origin: bottom;
 }
-.race-meta {
+@media (min-width: 900px) {
+  .races-best {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 22px 48px;
+  }
+  .races-best > .station,
+  .races-best > .races-evolution {
+    grid-column: auto;
+  }
+  .races-best > .races-evolution {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+/* A dos columnas la cifra tiene la mitad del ancho */
+@media (min-width: 900px) {
+  .races-best .station-val {
+    font-size: clamp(56px, 9.6cqi, 136px);
+  }
+}
+.races-best .station-caption {
+  margin-top: 0;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* Ficha: puesto y tiempo oficial, y la repetición */
+.race-top {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.2rem;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
-.race-time {
-  margin-top: 0.9rem;
-  font-size: 2.5rem;
-  font-weight: 800;
-  font-stretch: 108%;
-  letter-spacing: -0.035em;
-  line-height: 1;
+.race-top .back-link {
+  margin: 0 0 0 -0.25rem;
 }
-.race-ranks {
+.race-tools .btn {
+  white-space: nowrap;
+}
+/* Móviles muy estrechos: sin el icono, el texto cabe en una línea */
+@media (max-width: 380px) {
+  .race-tools .btn .icon {
+    display: none;
+  }
+}
+.race-tools {
   display: flex;
-  gap: 0.9rem;
-  margin-top: 0.4rem;
+  align-items: center;
+  gap: 0.25rem;
 }
-.race-delta {
-  margin-top: 0.5rem;
+.race-head {
+  margin: 0.25rem 0 0.75rem;
 }
-.list-head {
+.race-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.5rem;
+  margin-bottom: 1.25rem;
+}
+.race-facts dt {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+.race-facts dd {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin: 1.5rem 0 1rem;
+  gap: 0 0.6rem;
+  font-size: 1.375rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
-.list-head .seg-legend--inline {
-  margin: 0;
+.race-facts-delta {
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
-
-/* Ficha: comparación, tiempo oficial y cifras */
-.compare-bar {
+.replay {
+  container: replay / inline-size;
+  margin-bottom: 1rem;
+  padding: clamp(18px, 2.2vw, 30px);
+  border-radius: var(--r-panel);
+  background: radial-gradient(
+    ellipse 70% 420px at 50% 420px,
+    #363d43 0%,
+    #20252a 60%,
+    #181b1e 100%
+  );
+}
+.replay-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1rem 2.5rem;
+}
+.replay-where {
+  color: var(--text-1);
+}
+.replay-where strong {
+  font-weight: 720;
+  color: var(--text);
+}
+.replay-clock {
+  font-size: clamp(3.75rem, 10cqi, 7.25rem);
+  font-weight: calc(480 + var(--k, 1) * 400);
+  font-stretch: calc(70% + var(--k, 1) * 55%);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.replay-lead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-bottom: 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 550;
+  color: var(--text-1);
+}
+.replay-lead-val {
+  font-size: 3rem;
+  font-weight: 760;
+  font-stretch: 110%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+/* No cambia de tamaño al pasar de «Repetir la carrera» a «Pausar» */
+.replay-play {
+  min-width: 13.25rem;
+  min-height: 52px;
+  margin-bottom: 0.5rem;
+}
+.replay-play .icon {
+  fill: currentColor;
+}
+.replay-key {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem 1rem;
-  margin-bottom: 1rem;
+  gap: 0 1.5rem;
+  min-height: 44px;
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--text-1);
 }
-.compare-label {
+.replay-key-item {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 600;
+}
+.replay-key .rig-select {
+  max-width: 100%;
+  margin: 0;
+  padding-left: 0;
   color: var(--text-1);
+  text-overflow: ellipsis;
 }
-.compare-bar .form-select {
-  flex: 0 1 26rem;
-  width: auto;
+.key-mine,
+.key-rival {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent);
 }
-.compare-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-left: auto;
+.key-rival {
+  border: 2px solid #98a1a9;
+  background: none;
+}
+
+/* Los 16 tramos: --p es por dónde va la carrera (0-16) y cada barra crece cuando le llega el turno.
+   La altura sale de los segundos, con la misma escala arriba y abajo */
+.replay-chart {
+  --tall: 190px;
+  --label: 46px;
+  margin-top: 0.75rem;
+}
+.replay-cols {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.replay-col {
+  position: relative;
+  --most: max(var(--sec), var(--rival));
+}
+.replay-cols--runs .replay-col {
+  height: calc(var(--run-top) / var(--top) * var(--tall) + var(--label));
+}
+.replay-cols--stations .replay-col {
+  height: calc(var(--station-top) / var(--top) * var(--tall) + var(--label) + 1.75rem);
+}
+.replay-slot,
+.replay-bar,
+.replay-ghost {
+  position: absolute;
+  inset: auto max(12%, 50% - 30px) 0;
+  height: calc(var(--sec) / var(--top) * var(--tall));
+  border-radius: 8px 8px 0 0;
+}
+.replay-slot {
+  background: rgba(241, 243, 244, 0.07);
+}
+.replay-bar {
+  background: var(--accent);
+  transform: scaleY(clamp(0, var(--p) - var(--leg), 1));
+  transform-origin: bottom;
+}
+.replay-ghost {
+  height: calc(var(--rival) / var(--top) * var(--tall));
+  border: 2px solid #98a1a9;
+  border-bottom: 0;
+}
+.replay-label {
+  position: absolute;
+  inset: auto 0 calc(var(--most) / var(--top) * var(--tall) + 5px);
+  font-size: 1.0625rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  text-align: center;
+  white-space: nowrap;
+}
+.replay-label small {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  line-height: 17px;
+}
+.replay-cols--stations :is(.replay-slot, .replay-bar, .replay-ghost) {
+  inset-block: 0 auto;
+  border-radius: 0 0 8px 8px;
+}
+.replay-cols--stations .replay-bar {
+  transform-origin: top;
+}
+.replay-cols--stations .replay-ghost {
+  border-top: 0;
+  border-bottom: 2px solid #98a1a9;
+}
+.replay-cols--stations .replay-label {
+  inset-block: calc(var(--most) / var(--top) * var(--tall) + 5px) auto;
+}
+.replay-name {
+  position: absolute;
+  inset: auto 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-stretch: 94%;
+  line-height: 18px;
+  text-align: center;
+}
+.replay-name--short {
+  display: none;
+}
+/* La línea del tiempo: se arrastra a cualquier punto */
+.replay-line {
+  position: relative;
+  height: 44px;
+}
+.replay-line::before,
+.replay-line::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20px;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.replay-line::after {
+  width: calc(var(--p) / 16 * 100%);
+  background: var(--accent);
+}
+input.replay-range {
+  position: absolute;
+  z-index: 3;
+  left: -11px;
+  top: 0;
+  width: calc(100% + 22px);
+  height: 44px;
+  opacity: 0;
+}
+/* El pulgar, invisible, mide lo que el punto que se ve: así se agarra donde está */
+input.replay-range::-webkit-slider-thumb {
+  width: 22px;
+}
+input.replay-range::-moz-range-thumb {
+  width: 22px;
+}
+.replay-dot {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--p) / 16 * 100%);
+  top: 11px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px #20252a;
+}
+.replay-dot--rival {
+  z-index: 1;
+  left: calc(var(--g) / 16 * 100%);
+  top: 13px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border: 3px solid #98a1a9;
+  background: #20252a;
+  box-shadow: none;
+}
+.replay-range:focus-visible + .replay-dot {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+}
+.replay-note {
+  margin-top: 1rem;
   font-size: 0.875rem;
   color: var(--text-2);
 }
-.key-hollow {
-  width: 11px;
-  height: 11px;
-  border: 2px solid #98a1a9;
-  border-radius: 50%;
+/* Sin sitio para las tres columnas: la ventaja y el botón comparten fila bajo el reloj */
+@container replay (max-width: 940px) {
+  .replay-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 0.75rem;
+  }
+  .replay-now,
+  .replay-rival .replay-where {
+    grid-column: 1 / -1;
+  }
+  .replay-rival {
+    display: contents;
+  }
+  .replay-lead {
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    padding: 0;
+    font-size: 0.9375rem;
+  }
+  .replay-lead-val {
+    font-size: 2rem;
+  }
+  .replay-play {
+    grid-column: 2;
+    min-width: 0;
+    min-height: 48px;
+    margin: 0.35rem 0;
+    padding: 0 1rem;
+  }
 }
-.race-hero {
-  display: grid;
-  grid-template-columns: minmax(240px, 340px) 1fr;
-  gap: 0.6rem;
+@container replay (max-width: 760px) {
+  .replay-key {
+    flex-wrap: nowrap;
+    gap: 0 1rem;
+    margin-top: 0.25rem;
+    white-space: nowrap;
+  }
+  .replay-key-item:last-child {
+    min-width: 0;
+  }
+  .replay-key .rig-select {
+    min-width: 0;
+    padding-right: 1.75rem;
+    background-position: right 0.25rem center;
+  }
+  .replay-chart {
+    --tall: 150px;
+    --label: 40px;
+    margin-inline: -6px;
+  }
+  .replay-label {
+    font-size: 0.875rem;
+    line-height: 17px;
+  }
+  .replay-label small {
+    font-size: 0.75rem;
+    line-height: 15px;
+  }
+  .replay-name {
+    font-size: 0.75rem;
+    font-stretch: 78%;
+  }
+  .replay-name--full {
+    display: none;
+  }
+  .replay-name--short {
+    display: block;
+  }
+}
+
+/* Debajo de la repetición: reparto, gráficas y conclusiones */
+#race-breakdown .chart-title,
+#race-insights .chart-title {
   margin-bottom: 1rem;
 }
-.hero-time {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 1.375rem;
-  border-radius: var(--r-card);
-  background: var(--stage-box);
-}
-.hero-label {
-  font-size: 0.9375rem;
-  color: var(--text-1);
-}
-.hero-value {
-  margin: 0.4rem 0;
-  font-size: clamp(3rem, 6vw, 4rem);
-  font-weight: 840;
-  font-stretch: 108%;
-  letter-spacing: -0.045em;
-  line-height: 1;
-}
-.hero-delta {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.4rem;
-  padding: 0.3rem 0.7rem;
-  border-radius: 10px;
-  background: var(--surface-3);
-  font-size: 0.9375rem;
-  font-weight: 650;
-}
-.hero-delta--good {
-  background: rgba(123, 227, 171, 0.12);
-  color: var(--good);
-}
-.hero-delta--bad {
-  background: rgba(255, 158, 128, 0.12);
-  color: var(--bad);
+.chart-stack {
+  min-width: 0;
 }
 .insights {
   display: flex;
@@ -2574,6 +2843,7 @@ input.ruler-range {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  max-width: 60rem;
   list-style: none;
 }
 .import-step {
@@ -2645,6 +2915,9 @@ input.ruler-range {
   min-height: 44px;
   font-weight: 650;
   cursor: pointer;
+}
+.step-body form {
+  margin-top: 0.875rem;
 }
 .install-grid {
   display: grid;
@@ -2745,19 +3018,46 @@ input.ruler-range {
 
 /* Estimador */
 .est-base {
-  max-width: 520px;
-  margin-bottom: 1rem;
-}
-.est-breakdown {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  margin-bottom: 0;
+  gap: 0 0.5rem;
+  color: var(--text-1);
+}
+.est-base .rig-select {
+  max-width: 100%;
+  margin: 0;
+  padding-left: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--text);
+}
+.est-delta {
+  margin-top: 0.5rem;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.est-delta.delta-good {
+  color: var(--good);
+}
+.est-delta.delta-bad {
+  color: var(--bad);
+}
+.est-main {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 1.25rem 2.5rem;
 }
 .est-slider {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.35rem;
+}
+/* La carrera de partida, marcada en la pista de cada deslizador */
+.est-slider input[type='range'] {
+  background: linear-gradient(var(--text-2), var(--text-2)) no-repeat var(--base, 50%) 50% / 2px
+    18px;
 }
 .slider-head {
   display: flex;
@@ -2767,6 +3067,11 @@ input.ruler-range {
 }
 .slider-head label {
   font-weight: 600;
+}
+.slider-detail {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--text-2);
 }
 .slider-value {
   font-size: 1.1875rem;
@@ -2782,12 +3087,8 @@ input.ruler-range {
 .est-stations {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  gap: 1.1rem 2rem;
-}
-.est-station {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+  gap: 1.25rem 2.5rem;
+  margin-top: 1rem;
 }
 
 /* ── 13. RITMOS ────────────────────────────────────────────── */
@@ -2955,31 +3256,25 @@ input.ruler-range {
   main > :not(router-outlet) {
     animation: fade-in var(--dur-3) var(--ease-out) backwards;
   }
-  .stagger > *,
-  .stat-tiles > * {
+  .stagger > * {
     animation: rise var(--dur-4) var(--ease-out) calc(var(--i, 0) * 50ms) backwards;
   }
   .stagger > .marker {
     animation: none;
   }
-  .stagger > :nth-child(2),
-  .stat-tiles > :nth-child(2) {
+  .stagger > :nth-child(2) {
     --i: 1;
   }
-  .stagger > :nth-child(3),
-  .stat-tiles > :nth-child(3) {
+  .stagger > :nth-child(3) {
     --i: 2;
   }
-  .stagger > :nth-child(4),
-  .stat-tiles > :nth-child(4) {
+  .stagger > :nth-child(4) {
     --i: 3;
   }
-  .stagger > :nth-child(5),
-  .stat-tiles > :nth-child(5) {
+  .stagger > :nth-child(5) {
     --i: 4;
   }
-  .stagger > :nth-child(6),
-  .stat-tiles > :nth-child(6) {
+  .stagger > :nth-child(6) {
     --i: 5;
   }
   .stagger > :nth-child(7) {
@@ -3009,6 +3304,13 @@ input.ruler-range {
   }
   .item-list.stagger .item-val {
     animation: widen 700ms var(--ease-spring) calc(var(--i, 0) * 50ms) backwards;
+  }
+  .shape rect {
+    animation: grow-y 600ms var(--ease-out) calc(200ms + var(--i, 0) * 80ms) backwards;
+  }
+  .block-fill {
+    animation: grow-x 700ms var(--ease-out) 200ms backwards;
+    transform-origin: left;
   }
   .detail--full {
     animation: slide-in var(--dur-3) var(--ease-out) backwards;
@@ -3340,21 +3642,6 @@ input.ruler-range {
   .modal {
     padding: 1.375rem;
   }
-  /* Las tres cifras del resumen en una sola línea (sin un separador colgando al partirse) */
-  .summary-bar {
-    flex-wrap: nowrap;
-    gap: 1.1rem;
-  }
-  .summary-val {
-    font-size: 1.875rem;
-  }
-  .race-hero,
-  .sk-hero {
-    grid-template-columns: 1fr;
-  }
-  .stat-tiles {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .chart-card,
   .import-step {
     padding: 1.125rem 1rem;
@@ -3372,11 +3659,66 @@ input.ruler-range {
   .chart-box--md {
     height: 250px;
   }
-  .compare-bar .form-select {
-    flex: 1 1 100%;
+  .sk-hero {
+    grid-template-columns: 1fr;
   }
-  .compare-key {
-    margin-left: 0;
+  /* La silueta de la carrera, a todo el ancho bajo el nombre y el tiempo */
+  .race-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    padding: 1rem 1.125rem;
+  }
+  .race-row app-race-shape {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .race-row .item-mark {
+    grid-column: 2;
+    align-self: start;
+  }
+  .race-row .item-val {
+    font-size: 1.6875rem;
+  }
+  .race-row-go {
+    display: none;
+  }
+  .blocks {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+  .block {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 0.75rem;
+  }
+  .block-val {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 1.375rem;
+  }
+  .block .stat-delta {
+    justify-self: end;
+    margin: 0;
+  }
+  .block-bar {
+    grid-column: 1 / -1;
+  }
+  /* La repetición, lo primero: el puesto y el tiempo oficial van debajo */
+  #race-detail {
+    display: flex;
+    flex-direction: column;
+  }
+  .race-facts {
+    order: 1;
+    gap: 0.5rem 1.75rem;
+    margin: 0.25rem 0 1.25rem;
+  }
+  .race-facts ~ :not(app-race-replay) {
+    order: 2;
+  }
+  .replay {
+    margin-inline: -0.25rem;
+    padding-inline: 1rem;
   }
   /* Arriba: abajo taparían el botón principal y la barra de secciones */
   .toasts {
@@ -3403,7 +3745,8 @@ input.ruler-range {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lanes-again {
+  .lanes-again,
+  .replay-play {
     display: none;
   }
   *,
