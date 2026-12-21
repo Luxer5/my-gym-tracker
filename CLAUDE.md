@@ -25,7 +25,7 @@ Firestore) publicado en Netlify. La arquitectura copia la de InversionDashboard;
   escrituras van en un servicio `*Actions`. Rutas con carga diferida en `app.routes.ts` y pestañas
   en `features/sections.ts`.
 - `src/app/shared/`: piezas sin estado (modal, resumen, toasts, diálogo de confirmación, pipes).
-- Estilos globales en `src/styles.css`; no hay CSS por componente. Diseño **«Podio»** (elegido entre tres propuestas): tokens semánticos en `:root` (`--bg`, `--surface`, `--accent` lima, `--text-2`…; los nombres antiguos son alias), Barlow + Barlow Condensed, píldoras para navegación, filtros y botones, un solo botón principal por pantalla, iconos SVG de `shared/icon.component.ts` (nunca emojis) y la capa de componentes en la sección «Capa Podio». Guía seguida: skill `ui-ux-pro-max`.
+- Estilos globales en `src/styles.css`; no hay CSS por componente. Diseño **«Telemetría»** (mockup aprobado en diciembre de 2026): grafito neutro con tokens semánticos en `:root` (`--bg`, `--surface`, `--text-2`…), una sola letra variable (Archivo, ejes `wght` y `wdth`: las cifras se ensanchan con el peso), el color lo ponen los discos de competición (`--plate-*`) y el lima (`--accent`) queda para la marca y el único botón principal de cada pantalla. Lo elegido va en blanco (`aria-pressed`, `aria-current`) o con la marca que se desliza (`appMarker`). Iconos SVG de `shared/icon.component.ts` (nunca emojis). Las secciones son una barra inferior fija en el móvil (`--nav-h`). Guía seguida: skill `ui-ux-pro-max`.
 
 ## Comandos
 
@@ -57,6 +57,9 @@ npm run format
   los tests unitarios, los E2E y las capturas dependen de ellos.
 - **Capturas**: siempre con la demo y datos ficticios, nunca con una sesión real. Si cambia una
   pantalla, regenéralas con `npm run capturas` y revísalas antes de darlas por buenas.
+- **Discos** (`domain/plates.ts`): el peso se redondea a lo que se puede montar por lado. Con qué se
+  carga cada ejercicio se deduce del nombre y, si se cambia, se guarda en `localStorage`
+  (`gymlog.rigs`), no en Firestore: no es un dato del registro.
 - **Fechas**: ISO `YYYY-MM-DD` en hora local (`todayIso()` en `domain/format.ts`), nunca
   `toISOString()` para el día.
 - **Resultados oficiales de HYROX**: la app **no** consulta ni extrae datos de results.hyrox.com
@@ -69,7 +72,7 @@ npm run format
   `src/testing/race-paste.ts` con su caso en `race-import.spec.ts`.
 - **Gráficas**: configuración en `features/carreras/race-charts.ts` y
   `features/hyrox/run-test-charts.ts` (con spec), colores de `RACE_COLORS` y `ZONE_COLORS` (rampa
-  ordinal de azules; Z5a/b/c comparten el de la zona 5), validados para el fondo oscuro `#151d2e`.
+  ordinal de azules; Z5a/b/c comparten el de la zona 5), validados para el fondo oscuro `#181b1e`.
   Un color nuevo se valida antes con el script de la guía de visualización (`dataviz`; `--ordinal`
   para escalas como las zonas). Cifras en barras, notas en puntos y guía bajo el puntero son plugins
   de `shared/chart-plugins.ts`: el texto va con las tintas del tema, nunca con el color de la serie.

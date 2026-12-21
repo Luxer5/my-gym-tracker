@@ -10,7 +10,7 @@ const UPDATE_MS = 380;
 /**
  * Cifra que cuenta hasta su valor, como un cronómetro:
  * `<span [appCountUp]="r.totalSec" [countFormat]="fmtDuration"></span>`.
- * La primera vez sube desde 0; después pasa de lo que se ve al valor nuevo (se puede interrumpir:
+ * La primera vez sube desde 0 (o desde `countFrom`); después pasa de lo que se ve al valor nuevo (se puede interrumpir:
  * un cambio a mitad parte de la cifra que hay en pantalla). Con movimiento reducido, o sin
  * requestAnimationFrame (jsdom), pinta el valor final directamente.
  */
@@ -20,6 +20,8 @@ export class CountUpDirective implements OnDestroy {
   readonly countFormat = input<(n: number) => string>((n) => String(n));
   /** Duración de la primera cuenta, en ms */
   readonly countDuration = input(900);
+  /** Cifra de la que parte la primera cuenta (0 si no se dice) */
+  readonly countFrom = input(0);
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private shown: number | null = null;
@@ -36,7 +38,7 @@ export class CountUpDirective implements OnDestroy {
 
   private run(to: number, fmt: (n: number) => string, ms: number): void {
     this.stop();
-    const from = this.shown ?? 0;
+    const from = this.shown ?? this.countFrom();
     const duration = this.shown === null ? ms : Math.min(ms, UPDATE_MS);
     if (from === to || prefersReducedMotion()) {
       this.paint(to, fmt);
@@ -46,7 +48,8 @@ export class CountUpDirective implements OnDestroy {
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, Math.max(0, (now - start) / duration));
-      this.paint(Math.round(from + (to - from) * easeOut(t)), fmt);
+      // Enteros por el camino; el último fotograma pinta el valor exacto (112,5 no acaba en 113)
+      this.paint(t < 1 ? Math.round(from + (to - from) * easeOut(t)) : to, fmt);
       this.frame = t < 1 ? requestAnimationFrame(step) : 0;
     };
     this.frame = requestAnimationFrame(step);

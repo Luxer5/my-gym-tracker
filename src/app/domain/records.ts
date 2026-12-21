@@ -1,10 +1,16 @@
-import { ExerciseWithRecords, LiftRecord, RECORD_TYPES, RecordType } from '../core/models';
+import {
+  ExerciseWithRecords,
+  LiftRecord,
+  RECORD_TYPES,
+  RecordType,
+  WeightUnit,
+} from '../core/models';
 
-/** Etiquetas de cada tipo de registro (formulario y tarjeta) */
-export const RECORD_META: Record<RecordType, { label: string; sub: string; formSub: string }> = {
-  PR: { label: 'PR', sub: '1 rep máx.', formSub: 'Peso máximo · 1 rep' },
-  '3RM': { label: '3RM', sub: '3 reps', formSub: '3 repeticiones' },
-  '5RM': { label: '5RM', sub: '5 reps', formSub: '5 repeticiones' },
+/** Etiquetas de cada tipo de registro */
+export const RECORD_META: Record<RecordType, { label: string; formSub: string }> = {
+  PR: { label: 'PR', formSub: 'Peso máximo · 1 rep' },
+  '3RM': { label: '3RM', formSub: '3 repeticiones' },
+  '5RM': { label: '5RM', formSub: '5 repeticiones' },
 };
 
 /** Mejor registro (mayor peso) de un tipo; null si no hay ninguno */
@@ -14,23 +20,40 @@ export function bestOfType(records: readonly LiftRecord[], type: RecordType): Li
   return best;
 }
 
-export interface RecordBox {
+export interface RecordMark {
   type: RecordType;
   label: string;
-  sub: string;
   best: LiftRecord | null;
-  isPR: boolean;
 }
 
-/** Las tres casillas de la tarjeta de un ejercicio: el mejor registro de cada tipo */
-export const recordBoxes = (records: readonly LiftRecord[]): RecordBox[] =>
+/** Las tres marcas de un ejercicio: el mejor registro de cada tipo (null si no hay) */
+export const recordMarks = (records: readonly LiftRecord[]): RecordMark[] =>
   RECORD_TYPES.map((type) => ({
     type,
     label: RECORD_META[type].label,
-    sub: RECORD_META[type].sub,
     best: bestOfType(records, type),
-    isPR: type === 'PR',
   }));
+
+/** La marca que representa al ejercicio: el PR o, si no tiene, el mejor 3RM o 5RM */
+export const mainRecord = (records: readonly LiftRecord[]): LiftRecord | null =>
+  recordMarks(records).find((m) => m.best)?.best ?? null;
+
+/** Peso en kilos, para comparar ejercicios con unidades distintas */
+export const inKilos = (value: number, unit: WeightUnit): number =>
+  unit === 'lb' ? value * 0.45359237 : value;
+
+/** La marca más pesada de la lista, en kilos (0 si no hay ninguna) */
+export const heaviest = (list: readonly ExerciseWithRecords[]): number =>
+  Math.max(0, ...list.map((e) => inKilos(mainRecord(e.records)?.value ?? 0, e.unit)));
+
+/** Marca que se supera con un registro nuevo del mismo tipo; null si no mejora ninguna */
+export function beatenBy(
+  records: readonly LiftRecord[],
+  next: Pick<LiftRecord, 'type' | 'value'>,
+): LiftRecord | null {
+  const best = bestOfType(records, next.type);
+  return best && next.value > best.value ? best : null;
+}
 
 /** Registros del más reciente al más antiguo (a igual fecha, el orden de entrada se mantiene) */
 export const byDateDesc = (records: readonly LiftRecord[]): LiftRecord[] =>

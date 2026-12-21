@@ -9,7 +9,7 @@ import { RACE_COLORS } from '../carreras/race-charts';
  * Colores de las zonas de entrenamiento: rampa ordinal de un solo tono (azul, pasos 550 → 150 de la
  * paleta de referencia de la guía de visualización), de la zona más suave (oscura, se funde con la
  * tarjeta) a la más intensa (clara). Validada con `validate_palette.js --ordinal --mode dark
- * --surface #151d2e`: luminosidad monótona, saltos ≥ 0,06 y la más oscura a 2,5:1 de la tarjeta.
+ * --surface #181b1e`: luminosidad monótona, saltos ≥ 0,06 y la más oscura a 2,5:1 de la tarjeta.
  * Con 7 zonas (Jim Vance) no caben 7 pasos distinguibles de la paleta: Z5a, Z5b y Z5c comparten el
  * de la zona 5 (lo son) y se distinguen por su nombre, que siempre va escrito.
  */
@@ -82,7 +82,7 @@ export function runTestChart(tests: readonly RunTest[]): ChartConfiguration<'lin
         y: {
           reverse: !vam,
           grace: '35%',
-          grid: { color: 'rgba(238, 241, 247, 0.08)' },
+          grid: { color: 'rgba(241, 243, 244, 0.08)' },
           border: { display: false },
           ticks: { maxTicksLimit: 4, callback: (v: number | string) => fmt(+v) },
         },

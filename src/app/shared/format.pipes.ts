@@ -1,5 +1,7 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import {
+  fmtDay,
+  fmtDecimal,
   fmtDelta,
   fmtDmy,
   fmtDuration,
@@ -14,6 +16,22 @@ import {
 export class FmtDmyPipe implements PipeTransform {
   transform(iso: string | null | undefined): string {
     return fmtDmy(iso);
+  }
+}
+
+/** 2026-10-07 → 7 oct 2026 */
+@Pipe({ name: 'fday' })
+export class FmtDayPipe implements PipeTransform {
+  transform(iso: string | null | undefined): string {
+    return fmtDay(iso);
+  }
+}
+
+/** 74.75 → 74,75 */
+@Pipe({ name: 'dec' })
+export class FmtDecimalPipe implements PipeTransform {
+  transform(n: number): string {
+    return fmtDecimal(n);
   }
 }
 
@@ -67,6 +85,8 @@ export class FmtPacePipe implements PipeTransform {
 
 export const FORMAT_PIPES = [
   FmtDmyPipe,
+  FmtDayPipe,
+  FmtDecimalPipe,
   FmtTimePipe,
   FmtDurationPipe,
   FmtDeltaPipe,

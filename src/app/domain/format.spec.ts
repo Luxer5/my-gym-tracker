@@ -2,6 +2,7 @@ import {
   fmtDecimal,
   fmtDelta,
   fmtDmy,
+  fmtDay,
   fmtDmyShort,
   fmtDuration,
   fmtGap,
@@ -62,6 +63,13 @@ describe('format', () => {
     expect(fmtGap(-110)).toBe('1:50 más rápido');
     expect(fmtGap(175)).toBe('2:55 más lento');
     expect(fmtGap(0.2)).toBe('mismo tiempo');
+  });
+
+  it('fmtDay: day and month in words', () => {
+    expect(fmtDay('2026-10-07')).toBe('7 oct 2026');
+    expect(fmtDay('2026-01-31', false)).toBe('31 ene');
+    expect(fmtDay(null)).toBe('');
+    expect(fmtDay('raro')).toBe('raro');
   });
 
   it('fmtDmyShort: two-digit year for chart axes', () => {

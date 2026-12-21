@@ -1,0 +1,134 @@
+@let ex = exercise();
+<article class="detail" [class.detail--full]="fullScreen()" [attr.aria-label]="ex.name">
+  <header class="detail-head">
+    @if (fullScreen()) {
+      <button type="button" class="btn-icon" aria-label="Volver a Ejercicios" (click)="back.emit()">
+        <svg appIcon="back"></svg>
+      </button>
+    }
+    <div class="detail-title">
+      <h2 class="detail-name" #heading tabindex="-1">{{ ex.name }}</h2>
+      <p class="detail-sub">
+        <span class="detail-category">{{ ex.category }}</span>
+        @if (lastDate(); as d) {
+          · <span class="detail-last">Último registro: </span>{{ d | fday }}
+        }
+      </p>
+    </div>
+    <div class="detail-tools">
+      <button
+        type="button"
+        class="btn-icon"
+        [attr.aria-label]="'Editar ' + ex.name"
+        title="Editar"
+        (click)="edit.emit()"
+      >
+        <svg appIcon="pencil"></svg>
+      </button>
+      <button
+        type="button"
+        class="btn-icon btn-icon--danger"
+        [attr.aria-label]="'Eliminar ' + ex.name"
+        title="Eliminar"
+        (click)="remove()"
+      >
+        <svg appIcon="trash"></svg>
+      </button>
+    </div>
+  </header>
+
+  @if (record(); as r) {
+    <div class="detail-station">
+      <div
+        class="segments"
+        role="group"
+        aria-label="Marca de referencia"
+        [appMarker]="r.type"
+        [markerItems]="marks()"
+      >
+        <span class="marker" aria-hidden="true"></span>
+        @for (m of marks(); track m.type) {
+          <button
+            type="button"
+            class="segment"
+            [attr.data-marker]="m.type"
+            [attr.aria-pressed]="m.type === r.type"
+            [disabled]="!m.best"
+            (click)="type.set(m.type)"
+          >
+            <span class="segment-name">{{ m.label }}</span>
+            <span class="segment-val">{{ m.best ? (m.best.value | dec) : '—' }}</span>
+          </button>
+        }
+      </div>
+      <app-percent-calc [exercise]="ex" [record]="r" />
+    </div>
+  } @else {
+    <p class="detail-empty">
+      Aún no hay marcas de {{ ex.name }}. Registra la primera y aquí verás sus porcentajes y los
+      discos que tienes que poner.
+    </p>
+  }
+
+  <button type="button" class="btn btn-primary detail-add" (click)="addRecord.emit()">
+    Registrar marca
+  </button>
+
+  @if (record(); as r) {
+    <section class="detail-trend">
+      <h3 class="detail-h3">Evolución del {{ r.type }}</h3>
+      @if (points().length) {
+        <app-progress-line
+          [points]="points()"
+          [unit]="ex.unit"
+          [label]="r.type + ' de ' + ex.name"
+        />
+      } @else {
+        <p class="detail-note">
+          {{ r.value | dec }} {{ ex.unit }} el {{ r.date | fday }}. Con otro registro de
+          {{ r.type }} se dibuja la línea.
+        </p>
+      }
+    </section>
+  }
+
+  @if (history().length) {
+    <section class="detail-history">
+      <button
+        type="button"
+        class="history-toggle"
+        [attr.aria-expanded]="historyOpen()"
+        (click)="historyOpen.set(!historyOpen())"
+      >
+        <svg class="chev" appIcon="chevron"></svg> Historial ({{ history().length }})
+      </button>
+      @if (historyOpen()) {
+        <ul class="history-list">
+          @for (r of history(); track r.id) {
+            <li class="history-entry">
+              <span>
+                <span class="history-type">{{ r.type }}</span>&ngsp;<span class="history-val"
+                  >{{ r.value | dec }} {{ ex.unit }}</span
+                >
+                @if (r.note) {
+                  <span class="history-note"> · {{ r.note }}</span>
+                }
+              </span>
+              <span class="history-side">
+                <span class="history-date">{{ r.date | fday }}</span>
+                <button
+                  type="button"
+                  class="btn-icon btn-icon--danger"
+                  [attr.aria-label]="'Eliminar registro ' + r.type + ' del ' + (r.date | fdmy)"
+                  (click)="removeRecord(r.id)"
+                >
+                  <svg appIcon="x"></svg>
+                </button>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</article>

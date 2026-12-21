@@ -1,9 +1,21 @@
 <div id="screen-app">
   <header class="app-header">
-    <div class="header-left">
-      <div class="logo">GYM<span>LOG</span></div>
-      <div class="tagline">PR · RM · Hyrox</div>
-    </div>
+    <div class="logo">GYM<span>LOG</span></div>
+
+    <nav class="tabs" aria-label="Secciones" [appMarker]="section()">
+      <span class="marker" aria-hidden="true"></span>
+      @for (s of sections; track s.key) {
+        <a
+          class="tab-btn"
+          [attr.data-marker]="s.key"
+          [routerLink]="['/', s.key]"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          ><svg [appIcon]="s.icon"></svg> {{ s.label }}</a
+        >
+      }
+    </nav>
+
     @if (user(); as u) {
       <div class="user-area">
         @if (u.photoURL) {
@@ -14,23 +26,6 @@
       </div>
     }
   </header>
-
-  <nav class="tabs" #nav aria-label="Secciones">
-    <span class="tab-pill" aria-hidden="true"></span>
-    @for (s of sections; track s.key) {
-      <a
-        #tab
-        class="tab-btn"
-        [routerLink]="['/', s.key]"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        ><svg [appIcon]="s.icon"></svg> {{ s.label }}
-        @if (s.detail) {
-          <span class="tab-detail">— {{ s.detail }}</span>
-        }
-      </a>
-    }
-  </nav>
 
   <main id="main">
     <router-outlet />

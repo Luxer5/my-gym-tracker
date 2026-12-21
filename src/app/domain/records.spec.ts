@@ -1,13 +1,16 @@
 import { ExerciseWithRecords, LiftRecord } from '../core/models';
 import {
   ALL,
+  beatenBy,
   bestOfType,
   byDateDesc,
   categoryFilters,
   filterByCategory,
   gymSummary,
+  heaviest,
   lastRecordDate,
-  recordBoxes,
+  mainRecord,
+  recordMarks,
 } from './records';
 
 const rec = (id: string, type: LiftRecord['type'], value: number, date: string): LiftRecord => ({
@@ -48,11 +51,30 @@ describe('records', () => {
     ).toBe('a');
   });
 
-  it('recordBoxes returns the three types in order, PR highlighted', () => {
-    const boxes = recordBoxes(records);
-    expect(boxes.map((b) => b.type)).toEqual(['PR', '3RM', '5RM']);
-    expect(boxes.map((b) => b.best?.value ?? null)).toEqual([110, null, 85]);
-    expect(boxes.filter((b) => b.isPR).map((b) => b.type)).toEqual(['PR']);
+  it('recordMarks returns the best of the three types, in order', () => {
+    const marks = recordMarks(records);
+    expect(marks.map((m) => m.type)).toEqual(['PR', '3RM', '5RM']);
+    expect(marks.map((m) => m.best?.value ?? null)).toEqual([110, null, 85]);
+  });
+
+  it('mainRecord is the PR or, without one, the best 3RM or 5RM', () => {
+    expect(mainRecord(records)?.id).toBe('r2');
+    expect(mainRecord(records.filter((r) => r.type !== 'PR'))?.id).toBe('r4');
+    expect(mainRecord([])).toBeNull();
+  });
+
+  it('heaviest compares the main marks in kilos', () => {
+    const lb = { ...ex('b', 'Core', [rec('x', 'PR', 225, '2026-01-01')]), unit: 'lb' as const };
+    expect(heaviest([ex('a', 'Piernas', records), lb])).toBe(110);
+    expect(heaviest([lb])).toBeCloseTo(102.06, 2);
+    expect(heaviest([ex('c', 'Core')])).toBe(0);
+  });
+
+  it('beatenBy gives the mark a new record improves', () => {
+    expect(beatenBy(records, { type: 'PR', value: 112.5 })?.id).toBe('r2');
+    expect(beatenBy(records, { type: 'PR', value: 110 })).toBeNull();
+    // El primer registro de un tipo no supera a nadie
+    expect(beatenBy(records, { type: '3RM', value: 100 })).toBeNull();
   });
 
   it('byDateDesc sorts newest first without mutating', () => {

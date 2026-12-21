@@ -25,12 +25,12 @@ export const seriesWash =
  * el lienzo con las tintas del tema, nunca con el color de la serie (guía de visualización).
  */
 
-const INK = '#eef1f7';
-const INK_2 = '#b4bcc8';
-const SURFACE_2 = '#1c2539';
-const LINE = '#34405c';
-const NUM_FONT = "600 12px 'Barlow Condensed', 'Barlow', system-ui, sans-serif";
-const NOTE_FONT = "600 12px 'Barlow', system-ui, sans-serif";
+const INK = '#f1f3f4';
+const INK_2 = '#b4bbc1';
+const SURFACE_2 = '#23282c';
+const LINE = '#454d54';
+const NUM_FONT = "700 12px 'Archivo Variable', system-ui, sans-serif";
+const NOTE_FONT = "600 12px 'Archivo Variable', system-ui, sans-serif";
 
 interface Box {
   x1: number;
@@ -205,7 +205,7 @@ export function hoverGuide<T extends ChartType>(): Plugin<T> {
       ctx.save();
       if ((chart.config as { type?: string }).type === 'line') {
         const px = Math.round(x) + 0.5;
-        ctx.strokeStyle = 'rgba(238, 241, 247, 0.28)';
+        ctx.strokeStyle = 'rgba(241, 243, 244, 0.28)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(px, chartArea.top);
@@ -215,7 +215,7 @@ export function hoverGuide<T extends ChartType>(): Plugin<T> {
         const horizontal = chart.options.indexAxis === 'y';
         const size =
           (horizontal ? chartArea.height : chartArea.width) / (chart.data.labels?.length || 1);
-        ctx.fillStyle = 'rgba(238, 241, 247, 0.05)';
+        ctx.fillStyle = 'rgba(241, 243, 244, 0.05)';
         if (horizontal) ctx.fillRect(chartArea.left, y - size / 2, chartArea.width, size);
         else ctx.fillRect(x - size / 2, chartArea.top, size, chartArea.height);
       }

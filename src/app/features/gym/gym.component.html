@@ -1,48 +1,77 @@
-<section id="gym">
-  <div class="section-head">
-    <h1 class="section-title">
-      Ejercicios<small>Peso máximo (PR) y repeticiones máximas (RM)</small>
-    </h1>
-    <button type="button" class="btn btn-primary" (click)="addingExercise.set(true)">
-      + Nuevo ejercicio
-    </button>
-  </div>
-
-  @if (!store.exercisesLoaded()) {
-    <app-skeleton [count]="3" />
-  } @else {
-    <app-summary-bar id="gym-summary" [items]="summary()" />
-
-    @if (filters().length > 1) {
-      <div class="filters" id="gym-filters" role="group" aria-label="Filtrar por categoría">
-        @for (c of filters(); track c) {
-          <button
-            type="button"
-            class="filter-chip"
-            [class.active]="c === filter()"
-            [attr.aria-pressed]="c === filter()"
-            (click)="setFilter(c)"
-          >
-            {{ c === ALL ? 'Todos' : c }}
-          </button>
-        }
-      </div>
-    }
-
-    <div class="exercise-grid stagger" id="exercise-grid">
-      @for (ex of list(); track ex.id) {
-        <app-exercise-card
-          [exercise]="ex"
-          (addRecord)="openRecord(ex.id)"
-          (edit)="editingId.set(ex.id)"
-          (percentages)="openPercentages(ex.id, $event)"
-        />
-      } @empty {
-        <app-empty-state icon="dumbbell"
-          >Sin ejercicios aún.<br />Añade tu primer ejercicio.</app-empty-state
+<section id="gym" class="gym" [class.gym--detail]="!showList()">
+  @if (showList()) {
+    <div class="gym-list">
+      <div class="section-head">
+        <div>
+          <h1 class="section-title">Ejercicios</h1>
+          @if (store.exercisesLoaded()) {
+            <p class="section-sub" id="gym-summary">{{ summary() }}</p>
+          }
+        </div>
+        <button
+          type="button"
+          class="btn-square"
+          aria-label="Nuevo ejercicio"
+          title="Nuevo ejercicio"
+          (click)="addingExercise.set(true)"
         >
+          <svg appIcon="plus"></svg>
+        </button>
+      </div>
+
+      @if (!store.exercisesLoaded()) {
+        <app-skeleton variant="rows" [count]="5" />
+      } @else {
+        @if (filters().length > 2) {
+          <div class="filters" id="gym-filters" role="group" aria-label="Filtrar por categoría">
+            @for (c of filters(); track c) {
+              <button
+                type="button"
+                class="filter-chip"
+                [attr.aria-pressed]="c === filter()"
+                (click)="setFilter(c)"
+              >
+                {{ c === ALL ? 'Todos' : c }}
+              </button>
+            }
+          </div>
+        }
+
+        <div
+          class="ex-list"
+          id="exercise-grid"
+          [class.stagger]="intro()"
+          [appMarker]="shown()?.id ?? null"
+          [markerItems]="list()"
+        >
+          <span class="marker" aria-hidden="true"></span>
+          @for (ex of list(); track ex.id) {
+            <app-exercise-row
+              [attr.data-marker]="ex.id"
+              [exercise]="ex"
+              [top]="top()"
+              [current]="ex.id === shown()?.id"
+              (chosen)="open(ex.id)"
+            />
+          } @empty {
+            <app-empty-state icon="dumbbell"
+              >Aún no hay ejercicios.<br />Añade el primero con el botón +.</app-empty-state
+            >
+          }
+        </div>
       }
     </div>
+  }
+
+  @if (shown(); as ex) {
+    <app-exercise-detail
+      class="gym-detail"
+      [exercise]="ex"
+      [fullScreen]="!wide()"
+      (addRecord)="recordForId.set(ex.id)"
+      (edit)="editingId.set(ex.id)"
+      (back)="toList()"
+    />
   }
 </section>
 
@@ -53,12 +82,12 @@
   <app-exercise-form [exercise]="ex" (closed)="editingId.set(null)" />
 }
 @if (recordFor(); as ex) {
-  <app-record-form [exercise]="ex" (closed)="closeRecord()" />
-}
-@if (percentFor(); as p) {
-  <app-percent-calc
-    [exercise]="p.exercise"
-    [record]="p.record"
-    (closed)="percentTarget.set(null)"
+  <app-record-form
+    [exercise]="ex"
+    (improved)="newBest.set($event)"
+    (closed)="recordForId.set(null)"
   />
+}
+@if (newBest(); as b) {
+  <app-new-best [best]="b" (closed)="newBest.set(null)" />
 }

@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import path from 'node:path';
-import { exerciseCard, expect, goTab, hyroxCard, test } from '../../e2e/fixtures';
+import { expect, goTab, hyroxCard, openExercise, test, toExerciseList } from '../../e2e/fixtures';
 import { PASTE_DESKTOP } from '../../src/testing/race-paste';
 
 /**
@@ -82,7 +82,7 @@ const HYROX: HyroxEntry[] = [
 ];
 
 async function addExercise(page: Page, name: string, category: string): Promise<void> {
-  await page.getByRole('button', { name: '+ Nuevo ejercicio' }).click();
+  await page.getByRole('button', { name: 'Nuevo ejercicio' }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByLabel('Nombre').fill(name);
   await dlg.getByLabel('Categoría').selectOption(category);
@@ -103,11 +103,14 @@ async function addRecord(
   exercise: string,
   ...[type, value, date, note]: [string, string, string, string?]
 ): Promise<void> {
-  await exerciseCard(page, exercise).getByRole('button', { name: '+ Registro' }).click();
+  const detail = await openExercise(page, exercise);
+  await detail.getByRole('button', { name: 'Registrar marca' }).click();
   await fillRecord(page, type, value, date, note);
-  const dlg = page.getByRole('dialog');
-  await dlg.getByRole('button', { name: 'Guardar registro' }).click();
-  await expect(dlg).toBeHidden();
+  await page.getByRole('button', { name: 'Guardar registro' }).click();
+  await expect(page.locator('#record-form')).toBeHidden();
+  // Si supera la mejor marca sale la celebración: se cierra y se sigue
+  if (await page.locator('.party').isVisible()) await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
 }
 
 async function fillHyrox(page: Page, t: HyroxEntry): Promise<void> {
@@ -133,7 +136,8 @@ async function addHyrox(page: Page, t: HyroxEntry): Promise<void> {
 async function seed(page: Page): Promise<void> {
   for (const [name, category] of EXERCISES) await addExercise(page, name, category);
   for (const [exercise, ...rec] of RECORDS) await addRecord(page, exercise, ...rec);
-  await expect(page.locator('app-exercise-card')).toHaveCount(3 + EXERCISES.length);
+  await toExerciseList(page);
+  await expect(page.locator('.ex-row')).toHaveCount(3 + EXERCISES.length);
 
   await goTab(page, /Hyrox/);
   for (const t of HYROX) await addHyrox(page, t);
@@ -188,10 +192,9 @@ test.describe('README · escritorio', () => {
     const shot = shooter(page);
     await seed(page);
 
-    // Gym con el historial de un ejercicio abierto
-    await exerciseCard(page, 'Sentadilla')
-      .getByRole('button', { name: /Historial/ })
-      .click();
+    // Gym: la lista y la ficha de un ejercicio, con su historial abierto
+    const squat = await openExercise(page, 'Sentadilla');
+    await squat.getByRole('button', { name: /Historial/ }).click();
     await top(page);
     await shot('gym', { full: true });
 
@@ -200,18 +203,23 @@ test.describe('README · escritorio', () => {
     await shot('gym-filtro');
     await page.getByRole('button', { name: 'Todos' }).click();
 
-    // Nuevo registro a medio rellenar
-    await exerciseCard(page, 'Peso muerto').getByRole('button', { name: '+ Registro' }).click();
-    await fillRecord(page, '3RM', '155', '2026-10-07', 'cinturón');
-    await shot('gym-registro');
-    await page.keyboard.press('Escape');
-
-    // Porcentajes de una marca: se pulsa su casilla
-    await exerciseCard(page, 'Press militar')
-      .getByRole('button', { name: /^5RM .*Calcular porcentajes/ })
-      .click();
-    await page.getByRole('dialog').getByRole('button', { name: '80 %' }).click();
+    // Porcentajes de una marca: el 5RM del press militar, con la barra montada
+    const press = await openExercise(page, 'Press militar');
+    await press.getByRole('button', { name: /^5RM/ }).click();
+    await press.getByLabel('Porcentaje', { exact: true }).fill('82,5');
+    await top(page);
     await shot('gym-porcentajes');
+
+    // Nuevo registro a medio rellenar
+    const deadlift = await openExercise(page, 'Peso muerto');
+    await deadlift.getByRole('button', { name: 'Registrar marca' }).click();
+    await fillRecord(page, 'PR', '175', '2026-10-07', 'cinturón');
+    await shot('gym-registro');
+
+    // Marca superada
+    await page.getByRole('button', { name: 'Guardar registro' }).click();
+    await expect(page.locator('.party')).toBeVisible();
+    await shot('gym-nuevo-pr');
     await page.keyboard.press('Escape');
 
     // Hyrox con el historial de la estación con más tests
@@ -297,9 +305,14 @@ test.describe('README · móvil', () => {
     await top(page);
     await shot('movil-gym');
 
-    await exerciseCard(page, 'Press banca').getByRole('button', { name: '+ Registro' }).click();
+    const bench = await openExercise(page, 'Press banca');
+    await top(page);
+    await shot('movil-ejercicio');
+    await bench.getByRole('button', { name: 'Registrar marca' }).click();
     await fillRecord(page, 'PR', '102.5', '2026-10-07');
-    await shot('movil-registro');
+    await page.getByRole('button', { name: 'Guardar registro' }).click();
+    await expect(page.locator('.party')).toBeVisible();
+    await shot('movil-nuevo-pr');
     await page.keyboard.press('Escape');
 
     await goTab(page, /Hyrox/);

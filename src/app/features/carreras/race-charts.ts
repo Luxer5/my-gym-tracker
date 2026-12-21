@@ -27,7 +27,7 @@ import { BarPart } from '../../shared/segmented-bar.component';
 
 /**
  * Configuración de las gráficas de carreras. Colores validados para el fondo oscuro de las
- * tarjetas (#151d2e, tema «Podio») con el validador de la guía de visualización: separación con
+ * tarjetas (#181b1e) con el validador de la guía de visualización: separación con
  * daltonismo, banda de luminosidad y contraste 3:1. Running, estaciones y Roxzone pasan también la
  * prueba «todos con todos», así que valen para líneas que se cruzan.
  */
@@ -40,15 +40,15 @@ export const RACE_COLORS = {
   slower: '#d95926',
   neutral: '#6b6b6b',
   /** La otra carrera en las comparaciones: gris claro (de-énfasis) con punto hueco */
-  other: '#9aa3b2',
-  surface: '#151d2e',
+  other: '#98a1a9',
+  surface: '#181b1e',
 } as const;
 
-const GRID = 'rgba(238, 241, 247, 0.08)';
+const GRID = 'rgba(241, 243, 244, 0.08)';
 /** Línea del cero en los ejes de diferencias: un poco más marcada que la rejilla */
-const ZERO = 'rgba(238, 241, 247, 0.34)';
+const ZERO = 'rgba(241, 243, 244, 0.34)';
 /** Línea de la ventaja acumulada: casi tinta, con el tramo coloreado por el signo */
-const LEAD = '#e6e9ef';
+const LEAD = '#e9ecee';
 
 /** Pasos «redondos» de un eje de tiempos, en segundos */
 const STEPS = [5, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800, 3600];

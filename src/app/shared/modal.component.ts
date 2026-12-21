@@ -20,7 +20,7 @@ let seq = 0;
   </div>`,
 })
 export class ModalComponent {
-  /** Título en blanco y su parte destacada en amarillo: «Nuevo» + «ejercicio» */
+  /** Título en dos partes: «Nuevo» + «ejercicio» */
   readonly title = input.required<string>();
   readonly accent = input('');
   readonly closed = output<void>();

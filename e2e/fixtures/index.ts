@@ -3,6 +3,7 @@ import { expect, test as base, type Locator, type Page } from '@playwright/test'
 /** Instante congelado: 7 oct 2026, 10:00 en Madrid. Todas las fechas «hoy» de la app salen de aquí */
 export const NOW = '2026-10-07T08:00:00Z';
 export const TODAY_DMY = '07/10/2026';
+export const TODAY_TEXT = '7 oct 2026';
 
 interface Fixtures {
   /** Página sin sesión (reloj fijado y control de errores del navegador) */
@@ -40,11 +41,25 @@ export async function goTab(page: Page, name: string | RegExp): Promise<void> {
   await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name }).click();
 }
 
-/** Tarjeta de un ejercicio por su nombre */
-export const exerciseCard = (page: Page, name: string): Locator =>
-  page
-    .locator('app-exercise-card')
-    .filter({ has: page.getByRole('heading', { name, exact: true }) });
+/** Fila de un ejercicio en la lista de Gym */
+export const exerciseRow = (page: Page, name: string): Locator =>
+  page.locator('.ex-row').filter({ has: page.getByText(name, { exact: true }) });
+
+/** Deja a la vista la lista de ejercicios: en el móvil, vuelve de la ficha; en escritorio ya está */
+export async function toExerciseList(page: Page): Promise<void> {
+  const back = page.getByRole('button', { name: 'Volver a Ejercicios' });
+  if (await back.isVisible()) await back.click();
+  await expect(page.locator('#exercise-grid')).toBeVisible();
+}
+
+/** Abre la ficha de un ejercicio desde la lista */
+export async function openExercise(page: Page, name: string): Promise<Locator> {
+  await toExerciseList(page);
+  await exerciseRow(page, name).click();
+  const detail = page.getByRole('article', { name, exact: true });
+  await expect(detail).toBeVisible();
+  return detail;
+}
 
 /** Tarjeta Hyrox por estación */
 export const hyroxCard = (page: Page, station: string): Locator =>

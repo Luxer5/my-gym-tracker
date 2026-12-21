@@ -18,12 +18,13 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     // Las pantallas se descargan en segundo plano tras el arranque: cambiar de pestaña no espera.
-    // Los parámetros de la ruta (/carreras/:id) llegan como inputs y cada pantalla abre arriba.
+    // Los parámetros de la ruta (/carreras/:id, /gym?ejercicio=) llegan como inputs. Cada pantalla
+    // abre arriba y, al volver atrás, donde se dejó.
     provideRouter(
       routes,
       withPreloading(PreloadAllModules),
       withComponentInputBinding(),
-      withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
     ),
     provideCore(),
   ],

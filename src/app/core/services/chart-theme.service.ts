@@ -44,27 +44,27 @@ export class ChartThemeService {
     const anim = Chart.defaults.animation as { duration: number; easing: string };
     anim.duration = prefersReducedMotion() ? 0 : 750;
     anim.easing = 'easeOutQuart';
-    Chart.defaults.color = '#b4bcc8';
-    Chart.defaults.borderColor = 'rgba(238, 241, 247, 0.08)';
-    Chart.defaults.font.family = "'Barlow', system-ui, sans-serif";
+    Chart.defaults.color = '#b4bbc1';
+    Chart.defaults.borderColor = 'rgba(241, 243, 244, 0.08)';
+    Chart.defaults.font.family = "'Archivo Variable', system-ui, sans-serif";
     Chart.defaults.font.size = 12;
     const tip = Chart.defaults.plugins.tooltip;
-    tip.backgroundColor = 'rgba(13, 19, 33, 0.96)';
-    tip.borderColor = '#34405c';
+    tip.backgroundColor = 'rgba(35, 40, 44, 0.97)';
+    tip.borderColor = '#454d54';
     tip.borderWidth = 1;
     tip.titleColor = '#ffffff';
-    tip.bodyColor = '#eef1f7';
+    tip.bodyColor = '#f1f3f4';
     tip.padding = 10;
     tip.cornerRadius = 8;
     tip.boxPadding = 4;
-    tip.titleFont = { family: "'Barlow Condensed', sans-serif", weight: 700, size: 14 };
-    tip.bodyFont = { family: "'Barlow', sans-serif", size: 13 };
+    tip.titleFont = { weight: 700, size: 14 };
+    tip.bodyFont = { size: 13 };
     tip.usePointStyle = true;
     tip.caretSize = 6;
     const leg = Chart.defaults.plugins.legend.labels;
     leg.usePointStyle = true;
     leg.boxWidth = 8;
     leg.boxHeight = 8;
-    leg.color = '#eef1f7';
+    leg.color = '#f1f3f4';
   }
 }

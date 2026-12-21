@@ -11,10 +11,10 @@ entra con su cuenta de Google y solo ve sus datos.
 
 ## Qué hace
 
-- **Gym**: ejercicios por categoría (Piernas, Empuje, Jalón…) en kg o lb. Cada tarjeta muestra el
-  mejor PR, 3RM y 5RM, la fecha del último registro y el historial con notas. Al pulsar una
-  marca se calculan sus porcentajes (60 %, 65 %… o el que se escriba) en kilos. Filtro por
-  categoría y resumen (ejercicios, PRs, RMs).
+- **Gym**: ejercicios por categoría (Piernas, Empuje, Jalón…) en kg o lb. Cada uno tiene su ficha
+  con el mejor PR, 3RM y 5RM, los porcentajes de cualquiera de ellos (del 50 al 100 % o el que se
+  escriba) con los discos que hay que montar, la evolución y el historial con notas. Superar una
+  marca se celebra a pantalla completa.
 - **Hyrox**: tests por estación (SkiErg, RowErg, Sled Push/Pull, Farmer's Carry, Wall Balls…). Se
   agrupan por estación y distancia/peso; cada grupo muestra la mejor marca, la mejora desde el
   primer test y el historial. Estaciones con nombre libre («Otro»).
@@ -53,21 +53,30 @@ entra con su cuenta de Google y solo ve sus datos.
 
 ### Gym
 
-Una tarjeta por ejercicio con el mejor peso de cada tipo de registro (el PR, destacado), el último
-registro y el historial desplegable. Las categorías filtran la lista.
+La lista enseña cada ejercicio con su marca principal (el PR o, si no lo hay, el 3RM o el 5RM) y los
+discos que lleva en miniatura; cuanto más pesa frente a las demás, más ancha es la cifra. Las
+categorías la filtran. Al lado va la ficha del ejercicio elegido; en el móvil ocupa la pantalla y
+«atrás» vuelve a la lista. Cada ficha tiene su dirección (`/gym?ejercicio=…`).
 
 ![Gym filtrado por categoría](docs/screenshots/gym-filtro.png)
 
-El registro se apunta eligiendo el tipo (PR, 3RM o 5RM), el peso, la fecha y una nota. No hay 1RM
-porque es lo mismo que el PR: los que se guardaron así se ven como PR.
+En la ficha se elige la marca (PR, 3RM o 5RM) y el porcentaje: con la regla o los valores del 50 al
+100 %, de uno en uno con los botones, o escribiendo cualquiera de 1 a 200 (admite decimales). Sale el
+peso exacto y la barra montada con los discos de competición (rojo 25, azul 20, amarillo 15, verde
+10…), redondeada a lo que se puede cargar: «Monta 112,5 kg: 25 + 20 + 1,25 por lado». Con qué se
+carga (barra de 20 o de 15, discos sueltos, mancuernas o máquina) se deduce del nombre y se puede
+cambiar; esa elección se guarda en el dispositivo, no en la cuenta. Solo calcula: no guarda registros.
+
+![Porcentajes de una marca](docs/screenshots/gym-porcentajes.png)
+
+El registro se apunta eligiendo el tipo, el peso, la fecha y una nota. No hay 1RM porque es lo mismo
+que el PR: los que se guardaron así se ven como PR.
 
 ![Nuevo registro](docs/screenshots/gym-registro.png)
 
-Al pulsar una marca (PR, 3RM o 5RM) se abren sus porcentajes: los habituales, del 60 al 95 %,
-cada uno con su peso, y un campo para escribir cualquier otro de 1 a 200 (admite decimales). El
-cálculo es sobre la mejor marca de ese tipo y en la unidad del ejercicio; no se guarda nada.
+Si supera la mejor marca de su tipo, se celebra: cuánto mejora, los discos nuevos y la evolución.
 
-![Porcentajes de una marca](docs/screenshots/gym-porcentajes.png)
+![Marca superada](docs/screenshots/gym-nuevo-pr.png)
 
 ### Hyrox
 
@@ -166,13 +175,13 @@ se duplica. Se admiten de 2 a 40 km/h (de 30:00 a 1:30 /km).
 
 ### Móvil
 
-| Gym                                                                       | Nuevo registro                                                                      | Hyrox                                                                         |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| <img src="docs/screenshots/movil-gym.png" width="260" alt="Gym en móvil"> | <img src="docs/screenshots/movil-registro.png" width="260" alt="Registro en móvil"> | <img src="docs/screenshots/movil-hyrox.png" width="260" alt="Hyrox en móvil"> |
+| Gym                                                                       | Ejercicio                                                                                         | Marca superada                                                                            | Hyrox                                                                         |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| <img src="docs/screenshots/movil-gym.png" width="200" alt="Gym en móvil"> | <img src="docs/screenshots/movil-ejercicio.png" width="200" alt="Ficha de un ejercicio en móvil"> | <img src="docs/screenshots/movil-nuevo-pr.png" width="200" alt="Marca superada en móvil"> | <img src="docs/screenshots/movil-hyrox.png" width="200" alt="Hyrox en móvil"> |
 
 | Carreras                                                                            | Ficha de una carrera                                                              | Ritmos                                                                          |
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| <img src="docs/screenshots/movil-carreras.png" width="260" alt="Carreras en móvil"> | <img src="docs/screenshots/movil-carrera.png" width="260" alt="Carrera en móvil"> | <img src="docs/screenshots/movil-ritmos.png" width="260" alt="Ritmos en móvil"> |
+| <img src="docs/screenshots/movil-carreras.png" width="200" alt="Carreras en móvil"> | <img src="docs/screenshots/movil-carrera.png" width="200" alt="Carrera en móvil"> | <img src="docs/screenshots/movil-ritmos.png" width="200" alt="Ritmos en móvil"> |
 
 ## Arquitectura
 
@@ -188,7 +197,9 @@ src/
     ├── app.ts · app.config.ts · app.routes.ts
     ├── domain/            lógica pura (sin Angular), cada fichero con su spec
     │   ├── records.ts     mejores marcas PR/RM, resumen y filtros de Gym
-    │   ├── percentages.ts porcentajes de una marca: valores habituales y peso que corresponde
+    │   ├── percentages.ts porcentajes de una marca: valores habituales, regla y peso que corresponde
+    │   ├── plates.ts      discos que hay que montar para un peso y con qué se carga cada ejercicio
+    │   ├── progression.ts puntos de la evolución de una marca
     │   ├── hyrox.ts       estaciones, agrupación por estación + parámetro, mejoras
     │   ├── run-tests.ts   tests de carrera (VAM, Jim Vance 30'): zonas de ritmo y FC, progreso
     │   ├── race.ts        carreras: tramos, reparto, ritmo, conclusiones, comparaciones, PB
@@ -203,14 +214,17 @@ src/
     │   ├── auth/          AuthGateway (abstracta) → Firebase | memoria
     │   ├── data/          TrainingRepository (abstracta) → Firestore | memoria + datos de demo
     │   ├── state/         TrainingStore: datos de la sesión en signals
-    │   ├── services/      avisos (toasts), confirmación, títulos, tema de las gráficas
+    │   ├── services/      avisos (toasts), confirmación, títulos, tema de las gráficas y con qué se
+    │   │                  carga cada ejercicio (en el dispositivo)
     │   └── providers.ts   elige el backend según el entorno
     ├── shared/            modal, resumen, barra segmentada, gráfica (Chart.js) y sus plugins,
-    │                      cifras que cuentan, minigráfica, esqueletos de carga, toasts, pipes
+    │                      cifras que cuentan, barra con discos, marca que se desliza, minigráfica,
+    │                      esqueletos de carga, toasts, pipes
     └── features/
         ├── login/         acceso con Google
-        ├── shell/         cabecera, pestañas y pantalla activa
-        ├── gym/           pantalla, tarjeta de ejercicio, formularios, porcentajes y GymActions
+        ├── shell/         cabecera, secciones (barra inferior en el móvil) y pantalla activa
+        ├── gym/           lista, ficha de ejercicio, porcentajes, evolución, marca superada,
+        │                  formularios y GymActions
         ├── hyrox/         pantalla, tarjetas de estación y de test de carrera, gráficas y colores
         │                  de zonas, formularios y HyroxActions
         ├── carreras/      listado, importación, ficha, configuración de gráficas y RaceActions
@@ -222,9 +236,12 @@ arranque). Sus colores están validados para el fondo oscuro, con separación su
 daltonismo. Las cifras sobre las barras, las notas en los puntos y la guía bajo el puntero son
 plugins propios (`shared/chart-plugins.ts`), sin dependencias nuevas.
 
-- **Movimiento**: la pantalla entra con un ligero desplazamiento, las tarjetas en cascada, las
-  cifras principales cuentan hasta su valor, las barras se descubren y la píldora de la pestaña se
-  desliza. Todo usa los tokens `--dur-*` / `--ease-*` de `styles.css` y, si el sistema pide
+- **Diseño «Telemetría»**: grafito neutro, una sola letra variable (Archivo, servida desde la propia
+  web) que se ensancha con el peso, y el color puesto por los discos de competición. El lima queda
+  para la marca y el botón principal de cada pantalla.
+- **Movimiento**: los discos entran en la barra al cambiar el peso (solo los nuevos), las filas en
+  cascada, las cifras principales cuentan hasta su valor y la opción elegida se desliza de una a
+  otra. Todo usa los tokens `--dur-*` / `--ease-*` de `styles.css` y, si el sistema pide
   «reducir movimiento», se ve directamente el estado final (también en las gráficas).
 
 - Los componentes solo pintan; las escrituras pasan por los servicios `*Actions` (validación del

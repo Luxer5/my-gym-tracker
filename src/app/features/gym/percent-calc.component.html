@@ -1,64 +1,116 @@
 @let ex = exercise();
 @let r = record();
-<app-modal title="Porcentajes" [accent]="'del ' + meta[r.type].label" (closed)="closed.emit()">
-  <div id="percent-calc">
-    <p class="modal-subtitle">{{ ex.name }}</p>
+@let pct = percent();
+<div class="station" id="percent-calc">
+  <p class="station-caption">
+    @if (pct !== null) {
+      <span aria-hidden="true"
+        >{{ fmt(pct) }} % de tu {{ r.type }} de {{ fmt(r.value) }} {{ ex.unit }}</span
+      >
+    } @else if (!error()) {
+      <span>Escribe un porcentaje</span>
+    }
+    <span class="station-error" id="pct-error" role="status">{{ error() }}</span>
+  </p>
 
-    <!-- El foco entra en el grupo y no en el campo: en el móvil el teclado taparía los botones -->
-    <div
-      class="rec-type-grid pct-grid"
-      role="group"
-      aria-label="Porcentajes habituales"
-      tabindex="-1"
-      appAutofocus
-    >
+  <div class="station-num" aria-hidden="true">
+    @if (pct !== null) {
+      <span
+        class="station-val"
+        [class.is-long]="fmt(target()).length > 4"
+        [style.--k]="ratio()"
+        [appCountUp]="target()"
+        [countFormat]="fmt"
+      ></span>
+      <span class="station-unit">{{ ex.unit }}</span>
+    } @else {
+      <span class="station-val station-val--empty">—</span>
+    }
+  </div>
+  <!-- La cifra grande cuenta hasta su valor: los lectores de pantalla oyen solo el resultado -->
+  <p class="visually-hidden" id="pct-result" role="status">
+    @if (pct !== null) {
+      {{ fmt(target()) }} {{ ex.unit }}: {{ fmt(pct) }} % de {{ fmt(r.value) }} {{ ex.unit }}
+    }
+  </p>
+
+  <app-barbell [plates]="pct === null ? [] : plates()" [rig]="rig()" [scene]="ex.id" />
+
+  <p class="station-load" id="pct-load">
+    @if (pct !== null) {
+      <strong>{{ load().lead }}</strong>&ngsp;<span>{{ load().detail }}</span>
+    }
+  </p>
+  <label class="rig">
+    <span class="visually-hidden">Con qué se carga</span>
+    <select class="rig-select" id="pct-rig" (change)="setRig(val($event))">
+      @for (o of rigOptions(); track o.rig) {
+        <option [value]="o.rig" [selected]="o.rig === rig()">{{ o.label }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+<div class="pct-controls">
+  <div class="stepper">
+    <label class="stepper-label" for="pct-value">Porcentaje</label>
+    <button type="button" class="btn-step" aria-label="Bajar un 1 %" (click)="nudge(-1)">
+      <svg appIcon="minus"></svg>
+    </button>
+    <span class="stepper-entry">
+      <input
+        class="form-input stepper-input"
+        id="pct-value"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        maxlength="6"
+        aria-describedby="pct-error"
+        [attr.aria-invalid]="error() ? 'true' : null"
+        [value]="text()"
+        (input)="text.set(val($event))"
+      />
+      <span class="stepper-unit" aria-hidden="true">%</span>
+    </span>
+    <button type="button" class="btn-step" aria-label="Subir un 1 %" (click)="nudge(1)">
+      <svg appIcon="plus"></svg>
+    </button>
+  </div>
+
+  <div class="ruler" [style.--at]="ratio()">
+    <div class="ruler-scale">
+      <input
+        class="ruler-range"
+        type="range"
+        [min]="min"
+        [max]="max"
+        [step]="step"
+        aria-label="Porcentaje de la marca, de 5 en 5"
+        [attr.aria-valuetext]="rangeValue() + ' %'"
+        [value]="rangeValue()"
+        (input)="choose(+val($event))"
+      />
+      <span class="ruler-cursor" aria-hidden="true"></span>
+      <span class="ruler-ticks" aria-hidden="true">
+        @for (t of ticks(); track $index) {
+          <span [class.on]="t.on" [style.--s]="t.height"></span>
+        }
+      </span>
+    </div>
+    <div class="ruler-presets" role="group" aria-label="Porcentajes habituales">
       @for (p of presets(); track p.percent) {
         <button
           type="button"
-          class="rec-type-btn"
-          [class.active]="p.percent === percent()"
-          [attr.aria-pressed]="p.percent === percent()"
+          class="preset"
+          [attr.aria-pressed]="p.percent === pct"
           (click)="choose(p.percent)"
         >
-          <span class="rec-type-label">{{ p.percent }} %</span>
-          <span class="rec-type-sub">{{ p.weight }}</span>
+          <span class="preset-pct">{{ p.percent }}<span class="visually-hidden"> %</span></span>
+          <span class="preset-kg"
+            >{{ p.weight }}<span class="visually-hidden"> {{ ex.unit }}</span></span
+          >
         </button>
       }
     </div>
-
-    <div class="pct-row">
-      <div>
-        <label class="form-label" for="pct-value">Otro porcentaje</label>
-        <div class="pace-entry">
-          <input
-            class="form-input pace-input pct-input"
-            id="pct-value"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            maxlength="6"
-            placeholder="80"
-            aria-describedby="pct-error"
-            [attr.aria-invalid]="error() ? 'true' : null"
-            [value]="text()"
-            (input)="text.set(val($event))"
-          />
-          <span class="pace-unit">%</span>
-        </div>
-      </div>
-      <div class="pct-result" id="pct-result" role="status">
-        @if (percent(); as p) {
-          <span class="pct-weight">{{ weight(p) }}</span>
-          <span class="pct-base">{{ fmt(p) }} % de {{ fmt(r.value) }} {{ ex.unit }}</span>
-        } @else {
-          <span class="pct-weight pct-weight--empty">—</span>
-        }
-      </div>
-    </div>
-    <p class="pace-error" id="pct-error" role="status">{{ error() }}</p>
-
-    <div class="modal-actions">
-      <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cerrar</button>
-    </div>
   </div>
-</app-modal>
+</div>

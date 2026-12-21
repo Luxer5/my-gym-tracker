@@ -20,6 +20,16 @@ export const fmtDmyShort = (iso: string): string => {
   return d && m && y ? `${d}/${m}/${y.slice(-2)}` : iso;
 };
 
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** 2026-10-07 → «7 oct 2026» (o «7 oct» sin el año): se lee de un vistazo en listas y gráficas */
+export const fmtDay = (iso: string | null | undefined, withYear = true): string => {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  const month = MONTHS[m - 1];
+  return d && month ? `${d} ${month}${withYear ? ` ${y}` : ''}` : iso;
+};
+
 /** Segundos → mm:ss (los minutos pueden pasar de 59: 3725 s → 62:05) */
 export const fmtTime = (totalSec: number): string => {
   const s = Math.max(0, Math.round(totalSec));
