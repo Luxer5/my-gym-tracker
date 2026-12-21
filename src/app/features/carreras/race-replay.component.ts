@@ -73,8 +73,10 @@ export class RaceReplayComponent implements OnDestroy {
   });
   private readonly raceId = computed(() => this.race().id);
 
+  /** Tiempo final; aparte del trazado, que se rehace cada vez que llegan datos de Firestore */
+  private readonly total = computed(() => this.track().total);
   /** Segundos de carrera que se están viendo: por defecto, el final */
-  private readonly t = linkedSignal(() => this.track().total);
+  private readonly t = linkedSignal(() => this.total());
   protected readonly playing = signal(false);
   private frame = 0;
 

@@ -28,6 +28,12 @@ describe('RaceDetailComponent', () => {
   });
   afterEach(teardownApp);
 
+  /** Datos de la carrera de Valencia, para guardar otra parecida (sin su id) */
+  const valencia = () => {
+    const { id: _, ...data } = ctx.store.race('c1')!;
+    return data;
+  };
+
   const texts = (selector: string) => [...el.querySelectorAll(selector)].map((e) => textOf(e));
   const total = () => rowText(el.querySelector('#race-splits-table .row-total'));
 
@@ -78,7 +84,7 @@ describe('RaceDetailComponent', () => {
     expect(total()).toBe('Total 1:21:15 1:27:20 −6:05');
     // Una tercera carrera para poder elegir
     await ctx.repo.addRace({
-      ...ctx.store.race('c1')!,
+      ...valencia(),
       event: 'HYROX Bilbao',
       date: '2026-06-01',
       totalSec: 4700,
@@ -98,6 +104,22 @@ describe('RaceDetailComponent', () => {
     for (const id of ['race-delta', 'race-gap', 'race-compare'])
       expect(el.querySelector(`#${id}`)).toBeNull();
     expect(el.querySelector('#race-laps canvas')).not.toBeNull();
+  });
+
+  it('the race chosen to compare with stays when another one is saved', async () => {
+    type(el, '#compare-with', '');
+    await settle();
+    expect(total()).toBe('Total 1:21:15');
+    await ctx.repo.addRace({ ...valencia(), event: 'HYROX Bilbao', date: '2025-01-12' });
+    await settle();
+    expect(ctx.store.races()).toHaveLength(3);
+    expect(total()).toBe('Total 1:21:15');
+
+    // En otra carrera se vuelve a comparar con la anterior
+    await harness.navigateByUrl('/carreras/c1');
+    await settle();
+    el = harness.routeNativeElement as HTMLElement;
+    expect(textOf(el.querySelector('#race-delta'))).toContain('Bilbao');
   });
 
   it('a race just saved with the best time is celebrated once', async () => {

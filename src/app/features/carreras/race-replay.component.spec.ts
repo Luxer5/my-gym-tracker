@@ -105,6 +105,18 @@ describe('RaceReplayComponent', () => {
     expect(clock()).toBe('1:21:15');
   });
 
+  it('stays where it was when the data arrives again from Firestore', () => {
+    open({ other: valencia });
+    scrub(8);
+    const at = clock();
+    expect(at).not.toBe('1:21:15');
+    fixture.componentRef.setInput('race', structuredClone(madrid));
+    fixture.componentRef.setInput('other', structuredClone(valencia));
+    TestBed.tick();
+    expect(clock()).toBe(at);
+    expect(textOf(button())).toBe('Seguir');
+  });
+
   it('with reduced motion it shows the end, without playing', () => {
     open({ reduced: true });
     expect(clock()).toBe('1:21:15');

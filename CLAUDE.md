@@ -90,6 +90,9 @@ npm run format
   relleno `backwards` (al acabar no queda ningún `transform`, que rompería las ventanas `fixed`).
   Las cifras que cuentan (`CountUpDirective`) y Chart.js pintan el valor final si se pide reducir
   movimiento o no hay `requestAnimationFrame` (jsdom), así que los tests leen el valor final.
+- **Lo que se elige en pantalla no se pierde al llegar datos**: cada aviso de Firestore trae objetos
+  nuevos aunque digan lo mismo, así que un `linkedSignal` o un `effect` depende de ids o cifras (un
+  `computed` aparte), nunca del documento entero.
 - **Nada de `innerHTML`** ni `alert()`/`confirm()`: textos con interpolación de Angular, avisos con
   `NotifyService` y confirmaciones con `ConfirmService`.
 - La web se publica sola en Netlify al hacer push a `main` (`netlify.toml`).

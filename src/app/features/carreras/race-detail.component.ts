@@ -117,11 +117,16 @@ export class RaceDetailComponent implements OnDestroy {
     const r = this.race();
     return r ? sortRaces(this.store.races()).filter((o) => o.id !== r.id) : [];
   });
-  /** Carrera con la que se compara: por defecto la anterior de la misma división */
-  protected readonly compareId = linkedSignal(() => {
+  /** La anterior de la misma división o, si no hay, la más reciente de las demás */
+  private readonly usualRival = computed(() => {
     const r = this.race();
     if (!r) return null;
     return previousRace(r, this.store.races())?.id ?? this.others()[0]?.id ?? null;
+  });
+  /** Carrera con la que se compara; la elegida se mantiene aunque lleguen datos nuevos */
+  protected readonly compareId = linkedSignal(() => {
+    this.id();
+    return this.usualRival();
   });
   protected readonly other = computed(() => {
     const id = this.compareId();

@@ -63,10 +63,14 @@ export class EstimatorComponent {
     const list = this.races();
     return list.find((r) => r.id === this.chosenId()) ?? list[0] ?? null;
   });
-  private readonly baseValues = computed(() => {
-    const r = this.race();
-    return r ? valuesFromRace(r) : null;
-  });
+  /** Con los mismos tiempos cuenta como igual: datos nuevos de Firestore no mueven los deslizadores */
+  private readonly baseValues = computed(
+    () => {
+      const r = this.race();
+      return r ? valuesFromRace(r) : null;
+    },
+    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+  );
   /** Valores de los deslizadores: vuelven a los de la carrera al cambiarla */
   protected readonly values = linkedSignal<EstimatorValues | null>(() => {
     const b = this.baseValues();

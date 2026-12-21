@@ -22,6 +22,12 @@ describe('EstimatorComponent', () => {
   });
   afterEach(teardownApp);
 
+  /** Datos de la carrera de Valencia, para guardar otra parecida (sin su id) */
+  const valencia = () => {
+    const { id: _, ...data } = ctx.store.race('c1')!;
+    return data;
+  };
+
   const total = () => textOf(el.querySelector('#est-total'));
   /** Running total y su diferencia, debajo del deslizador de ritmo */
   const runTotal = () =>
@@ -64,6 +70,16 @@ describe('EstimatorComponent', () => {
     expect(textOf(el.querySelector('#est-delta'))).toContain('más lento');
     clickButton(el, 'Restablecer');
     expect(total()).toBe('1:21:15');
+  });
+
+  it('the sliders stay where they are when another race is saved', async () => {
+    slide('#est-rox', 300);
+    const estimated = total();
+    expect(estimated).toBe('1:19:37');
+    await ctx.repo.addRace({ ...valencia(), event: 'HYROX Bilbao', date: '2025-01-12' });
+    await settle();
+    expect(ctx.store.races()).toHaveLength(3);
+    expect(total()).toBe(estimated);
   });
 
   it('another base race: from the selector or the ?base= link', async () => {
