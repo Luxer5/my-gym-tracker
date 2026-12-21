@@ -1,7 +1,7 @@
 import {
   TODAY_TEXT,
   confirmDialog,
-  exerciseRow,
+  itemRow,
   expect,
   openExercise,
   test,
@@ -12,10 +12,10 @@ test.describe('Gym', () => {
   test('resumen y lista de los datos de demo', async ({ app: page }) => {
     await expect(page).toHaveTitle('Gym · GYM LOG');
     await expect(page.locator('#gym-summary')).toHaveText('3 ejercicios · 3 PR · 2 RM');
-    await expect(page.locator('.ex-row')).toHaveCount(3);
-    const squat = exerciseRow(page, 'Sentadilla');
-    await expect(squat.locator('.ex-val')).toHaveText('140');
-    await expect(squat.locator('.ex-tag')).toHaveText('kg · PR');
+    await expect(page.locator('.item-row')).toHaveCount(3);
+    const squat = itemRow(page, 'Sentadilla');
+    await expect(squat.locator('.item-val')).toHaveText('140');
+    await expect(squat.locator('.item-tag')).toHaveText('kg · PR');
   });
 
   test('alta de ejercicio, registro, historial y borrado', async ({ app: page }) => {
@@ -57,7 +57,7 @@ test.describe('Gym', () => {
     await confirmDialog(page, 'Eliminar');
     await expect(detail).toBeHidden();
     await expect(page.locator('#exercise-grid')).toBeVisible();
-    await expect(exerciseRow(page, 'Peso muerto')).toHaveCount(0);
+    await expect(itemRow(page, 'Peso muerto')).toHaveCount(0);
   });
 
   test('cambiar el nombre de un ejercicio conserva sus marcas', async ({ app: page }) => {
@@ -73,7 +73,7 @@ test.describe('Gym', () => {
     const detail = page.getByRole('article', { name: 'Press banca inclinado' });
     await expect(detail.getByRole('button', { name: /PR\s*95/ })).toBeVisible();
     await toExerciseList(page);
-    await expect(exerciseRow(page, 'Press banca inclinado').locator('.ex-val')).toHaveText('95');
+    await expect(itemRow(page, 'Press banca inclinado').locator('.item-val')).toHaveText('95');
   });
 
   test('porcentajes de una marca: botones, regla, campo y barra', async ({ app: page }) => {
@@ -135,7 +135,7 @@ test.describe('Gym', () => {
     await page.reload();
     await expect(page.getByRole('article', { name: 'Press banca' })).toBeVisible();
     await toExerciseList(page);
-    await expect(page.locator('.ex-row')).toHaveCount(3);
+    await expect(page.locator('.item-row')).toHaveCount(3);
   });
 
   test('los datos que faltan se avisan sin cerrar la ventana', async ({ app: page }) => {
@@ -149,9 +149,9 @@ test.describe('Gym', () => {
 
   test('filtro por categoría', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Empuje', exact: true }).click();
-    await expect(page.locator('.ex-row')).toHaveCount(1);
-    await expect(exerciseRow(page, 'Press banca')).toBeVisible();
+    await expect(page.locator('.item-row')).toHaveCount(1);
+    await expect(itemRow(page, 'Press banca')).toBeVisible();
     await page.getByRole('button', { name: 'Todos' }).click();
-    await expect(page.locator('.ex-row')).toHaveCount(3);
+    await expect(page.locator('.item-row')).toHaveCount(3);
   });
 });

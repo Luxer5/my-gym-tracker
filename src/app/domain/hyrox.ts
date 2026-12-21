@@ -1,4 +1,7 @@
-import { HyroxTest } from '../core/models';
+import { HyroxTest, NewHyroxTest } from '../core/models';
+import { fmtDelta, fmtMinSec } from './format';
+import { Lane, inverse, lanes } from './lanes';
+import { ProgressPoint, timeline } from './progression';
 
 export const HYROX_STATIONS = [
   'SkiErg',
@@ -16,6 +19,25 @@ export type HyroxStation = (typeof HYROX_STATIONS)[number];
 
 /** Estación con nombre libre (el nombre escrito pasa a ser la estación) */
 export const CUSTOM_STATION: HyroxStation = 'Otro';
+
+/** Orden de las listas: el de una carrera HYROX y al final el running suelto */
+const RACE_ORDER: readonly string[] = [
+  'SkiErg',
+  'Sled Push',
+  'Sled Pull',
+  'Burpee Broad Jump',
+  'RowErg',
+  "Farmer's Carry",
+  'Sandbag Lunges',
+  'Wall Balls',
+  'Running',
+];
+
+/** Puesto de una estación en las listas; las de nombre libre van detrás de las demás */
+const stationOrder = (station: string): number => {
+  const i = RACE_ORDER.indexOf(station);
+  return i < 0 ? RACE_ORDER.length : i;
+};
 
 /** Qué parámetro se registra en cada estación: distancia, peso o nada */
 export type StationConfig =
@@ -77,7 +99,7 @@ export interface HyroxGroup {
   bestSplit500: number | null;
 }
 
-/** Tests agrupados por estación y parámetro, ordenados por estación y luego por parámetro */
+/** Tests agrupados por estación y parámetro, en el orden de una carrera y luego por parámetro */
 export function hyroxGroups(list: readonly HyroxTest[]): HyroxGroup[] {
   const map = new Map<string, HyroxTest[]>();
   for (const t of list) {
@@ -101,22 +123,49 @@ export function hyroxGroups(list: readonly HyroxTest[]): HyroxGroup[] {
         bestSplit500: split500(best),
       };
     })
-    .sort((a, b) =>
-      a.station !== b.station
-        ? a.station.localeCompare(b.station)
-        : (a.best.param ?? 0) - (b.best.param ?? 0),
+    .sort(
+      (a, b) =>
+        stationOrder(a.station) - stationOrder(b.station) ||
+        a.station.localeCompare(b.station) ||
+        (a.best.param ?? 0) - (b.best.param ?? 0),
     );
+}
+
+/** Último día en el que se hizo un test del grupo */
+export const lastTestDate = (g: HyroxGroup): string =>
+  g.entries.reduce((d, t) => (t.date > d ? t.date : d), '');
+
+/** Los tests de un grupo corriendo a la vez: gana el que tarda menos */
+export const hyroxLanes = (tests: readonly HyroxTest[]): Lane[] =>
+  lanes(tests, {
+    speed: (t) => inverse(t.totalSec),
+    text: (t) => fmtMinSec(t.totalSec),
+    gap: (t, best) => fmtDelta(t.totalSec - best.totalSec),
+  });
+
+/** Evolución de los tiempos de un grupo: más rápido queda arriba */
+export const hyroxTimeline = (tests: readonly HyroxTest[]): ProgressPoint[] =>
+  timeline(
+    tests.map((t) => ({ date: t.date, value: t.totalSec })),
+    { lowerIsBetter: true },
+  );
+
+/**
+ * La marca que mejora un test nuevo: la mejor hasta ahora de su estación y parámetro. null si no la
+ * mejora o si es el primero (no hay nada que superar).
+ */
+export function beatenHyrox(list: readonly HyroxTest[], t: NewHyroxTest): HyroxTest | null {
+  const best = hyroxGroups(list).find((g) => g.key === groupKey(t))?.best;
+  return best && t.totalSec < best.totalSec ? best : null;
 }
 
 export interface HyroxSummary {
   tests: number;
   stations: number;
-  combos: number;
 }
 
-/** Cifras de la cabecera: tests, estaciones distintas y combinaciones estación + parámetro */
+/** Cifras de la cabecera: tests y estaciones distintas */
 export const hyroxSummary = (list: readonly HyroxTest[]): HyroxSummary => ({
   tests: list.length,
   stations: new Set(list.map((t) => t.station)).size,
-  combos: new Set(list.map(groupKey)).size,
 });

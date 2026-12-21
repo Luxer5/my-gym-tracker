@@ -20,6 +20,7 @@ import {
   paceToForm,
   readPace,
   readPercent,
+  repeatHyroxForm,
 } from './forms';
 
 const NOW = new Date(2026, 9, 7, 10, 0);
@@ -107,6 +108,42 @@ describe('forms', () => {
       expect(readPercent('abc')).toEqual({ ok: false, error: 'El porcentaje no es válido.' });
       for (const bad of ['0', '-10', '201', '800'])
         expect(readPercent(bad)).toEqual({ ok: false, error: 'El porcentaje va de 1 a 200.' });
+    });
+  });
+
+  describe('repeatHyroxForm', () => {
+    const repeat = (station: string, param: number | null) => {
+      const f = repeatHyroxForm({ station, param }, NOW);
+      expect([f.min, f.sec, f.note, f.date]).toEqual(['', '', '', '2026-10-07']);
+      const { customName, preset, custom } = f;
+      return { station: f.station, preset, custom, customName };
+    };
+
+    it('keeps the station and its distance or weight, listed or not', () => {
+      const none = { custom: '', customName: '' };
+      expect(repeat('RowErg', 2000)).toEqual({ ...none, station: 'RowErg', preset: '2000' });
+      expect(repeat('Sled Pull', 90)).toEqual({
+        ...none,
+        station: 'Sled Pull',
+        preset: OTHER_PRESET,
+        custom: '90',
+      });
+      expect(repeat('Burpee Broad Jump', null)).toEqual({
+        ...none,
+        station: 'Burpee Broad Jump',
+        preset: '',
+      });
+    });
+
+    it('a custom station goes back to «Otro» with its name, and gives the same group', () => {
+      expect(repeat('Circuito A', null)).toEqual({
+        station: 'Otro',
+        preset: '',
+        custom: '',
+        customName: 'Circuito A',
+      });
+      const f = { ...repeatHyroxForm({ station: 'Circuito A', param: null }, NOW), min: '1' };
+      expect(formToHyrox(f, NOW)).toMatchObject({ ok: true, data: { station: 'Circuito A' } });
     });
   });
 

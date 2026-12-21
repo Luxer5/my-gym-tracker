@@ -1,0 +1,112 @@
+@let g = group();
+<article class="detail" [class.detail--full]="fullScreen()" [attr.aria-label]="name()">
+  <header class="detail-head">
+    @if (fullScreen()) {
+      <button type="button" class="btn-icon" aria-label="Volver a Hyrox" (click)="back.emit()">
+        <svg appIcon="back"></svg>
+      </button>
+    }
+    <div class="detail-title">
+      <h2 class="detail-name" #heading tabindex="-1">{{ g.station }}</h2>
+      <p class="detail-sub">
+        @if (g.paramLabel) {
+          <span class="detail-param">{{ g.paramLabel }}</span> ·
+        }
+        <span class="detail-last">Último test: </span>{{ lastDate() | fday }}
+      </p>
+    </div>
+  </header>
+
+  <div class="station">
+    <p class="station-caption">Mejor marca · {{ g.best.date | fday }}</p>
+    <p class="station-num">
+      <span
+        class="station-val"
+        [class.is-long]="time(g.best.totalSec).length > 4"
+        style="--k: 0.8"
+        aria-hidden="true"
+        [appCountUp]="g.best.totalSec"
+        [countFormat]="time"
+      ></span>
+      <span class="visually-hidden">{{ time(g.best.totalSec) }}</span>
+    </p>
+    @if (g.bestSplit500 !== null || g.improvement > 0) {
+      <ul class="facts">
+        @if (g.bestSplit500 !== null) {
+          <li>
+            <strong>{{ time(g.bestSplit500) }}</strong> /500 m
+          </li>
+        }
+        @if (g.improvement > 0) {
+          <li class="fact--good">
+            <svg appIcon="trend-up"></svg>
+            <strong>{{ -g.improvement | delta }}</strong> desde el primer test
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <button type="button" class="btn btn-primary detail-add" (click)="add.emit()">
+    Registrar test
+  </button>
+
+  @if (lanes().length) {
+    <section class="detail-section">
+      <h3 class="detail-h3">Tus tests, uno contra otro</h3>
+      <p class="detail-note">Dónde iría cada uno cuando llega el mejor</p>
+      <app-lanes [lanes]="lanes()" [label]="'Tests de ' + name()" />
+    </section>
+    <section class="detail-section">
+      <h3 class="detail-h3">Evolución</h3>
+      @if (points().length) {
+        <app-progress-line [points]="points()" [format]="time" [label]="'Evolución de ' + name()" />
+      } @else {
+        <p class="detail-note">Con un test de otro día se dibuja la línea.</p>
+      }
+    </section>
+  } @else {
+    <p class="detail-note detail-section">
+      Con otro test verás aquí los dos corriendo a la vez y tu evolución.
+    </p>
+  }
+
+  <section class="detail-history">
+    <button
+      type="button"
+      class="history-toggle"
+      [attr.aria-expanded]="historyOpen()"
+      (click)="historyOpen.set(!historyOpen())"
+    >
+      <svg class="chev" appIcon="chevron"></svg> Historial ({{ history().length }})
+    </button>
+    @if (historyOpen()) {
+      <ul class="history-list">
+        @for (t of history(); track t.id) {
+          <li class="history-entry">
+            <span>
+              <span class="history-val">{{ time(t.totalSec) }}</span>
+              @if (split(t); as s) {
+                <span class="history-note"> · {{ s | split500 }}</span>
+              }
+              @if (t.note) {
+                <span class="history-note"> · {{ t.note }}</span>
+              }
+            </span>
+            <span class="history-side">
+              <span class="history-date">{{ t.date | fday }}</span>
+              <button
+                type="button"
+                class="btn-icon btn-icon--danger"
+                [attr.aria-label]="'Eliminar test del ' + (t.date | fdmy)"
+                (click)="remove(t.id)"
+              >
+                <svg appIcon="x"></svg>
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</article>

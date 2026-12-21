@@ -2,7 +2,7 @@
   <form id="hyrox-form" novalidate (submit)="save($event)">
     <div class="form-group">
       <label class="form-label" for="hx-station">Estación</label>
-      <select class="form-select" id="hx-station" (change)="setStation(val($event))">
+      <select #stationField class="form-select" id="hx-station" (change)="setStation(val($event))">
         @for (s of stations; track s) {
           <option [value]="s" [selected]="s === form().station">{{ s }}</option>
         }
@@ -58,6 +58,7 @@
       <div class="form-group">
         <label class="form-label" for="hx-min">Minutos</label>
         <input
+          #minutesField
           class="form-input"
           id="hx-min"
           type="number"

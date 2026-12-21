@@ -1,10 +1,13 @@
 import { RunTest } from '../core/models';
 import { fmtPace } from './format';
 import {
+  beatenRunTest,
   hrRangeLabel,
   paceRangeLabel,
   runTestDetail,
+  runTestLanes,
   runTestProgress,
+  runTestTimeline,
   runTestValue,
   runTestsOf,
   vamKmh,
@@ -160,6 +163,45 @@ describe('run-tests', () => {
       expect(runTestProgress(vance('a', 348, 'x'), vance('b', 348, 'y')).text).toBe(
         'Igual que el anterior',
       );
+    });
+
+    it('the tests race for the same time: the best one gets the furthest', () => {
+      const v = runTestLanes([vam('a', 1400, '2026-09-01'), vam('b', 1330, '2026-07-01')]);
+      expect(v.map((l) => [l.id, l.done, l.best, l.text, l.gap])).toEqual([
+        ['a', 1, true, '1400 m', ''],
+        ['b', 0.95, false, '1330 m', '−70 m'],
+      ]);
+      const p = runTestLanes([vance('a', 400, '2026-09-01'), vance('b', 300, '2026-07-01')]);
+      expect(p.map((l) => [l.id, l.done, l.best, l.text, l.gap])).toEqual([
+        ['a', 0.75, false, '6:40 /km', '+1:40'],
+        ['b', 1, true, '5:00 /km', ''],
+      ]);
+    });
+
+    it('in both kinds, going up in the progression means improving', () => {
+      const up = (t: RunTest[]) => runTestTimeline(t).map((p) => [p.value, p.y]);
+      expect(up([vam('a', 1400, '2026-09-01'), vam('b', 1330, '2026-07-01')])).toEqual([
+        [1330, 0],
+        [1400, 1],
+      ]);
+      expect(up([vance('a', 340, '2026-09-01'), vance('b', 350, '2026-07-01')])).toEqual([
+        [350, 0],
+        [340, 1],
+      ]);
+      expect(runTestTimeline([])).toEqual([]);
+    });
+
+    it('beatenRunTest: more metres or a faster pace than ever', () => {
+      const list = [
+        vam('a', 1400, '2026-07-01'),
+        vam('b', 1350, '2026-08-01'),
+        vance('c', 340, '2026-08-01'),
+      ];
+      expect(beatenRunTest(list, vam('', 1410, '2026-09-01'))?.id).toBe('a');
+      expect(beatenRunTest(list, vam('', 1400, '2026-09-01'))).toBeNull();
+      expect(beatenRunTest(list, vance('', 335, '2026-09-01'))?.id).toBe('c');
+      expect(beatenRunTest(list, vance('', 345, '2026-09-01'))).toBeNull();
+      expect(beatenRunTest([], vam('', 1400, '2026-09-01'))).toBeNull();
     });
   });
 });

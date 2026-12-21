@@ -55,8 +55,8 @@ export function beatenBy(
   return best && next.value > best.value ? best : null;
 }
 
-/** Registros del más reciente al más antiguo (a igual fecha, el orden de entrada se mantiene) */
-export const byDateDesc = (records: readonly LiftRecord[]): LiftRecord[] =>
+/** Registros o tests del más reciente al más antiguo (a igual fecha se mantiene el orden de entrada) */
+export const byDateDesc = <T extends { date: string }>(records: readonly T[]): T[] =>
   [...records].sort((a, b) => b.date.localeCompare(a.date));
 
 /** Fecha del último registro (null si no hay) */

@@ -3,7 +3,7 @@ import { sparkline } from '../domain/sparkline';
 
 /**
  * Minigráfica de tendencia: línea en el tono atenuado y el último valor en el acento (guía de
- * visualización para las cifras con tendencia). Sin ejes: acompaña a una cifra que ya se ve.
+ * visualización para las cifras con tendencia). Sin ejes ni texto: acompaña a una cifra que ya se lee.
  * Necesita al menos dos valores; con uno no pinta nada.
  */
 @Component({
@@ -12,11 +12,10 @@ import { sparkline } from '../domain/sparkline';
   template: `@if (spark(); as s) {
     <svg
       class="spark"
-      [attr.viewBox]="'0 0 ' + width + ' ' + height"
-      [attr.width]="width"
+      [attr.viewBox]="'0 0 ' + width() + ' ' + height"
+      [attr.width]="width()"
       [attr.height]="height"
-      role="img"
-      [attr.aria-label]="label()"
+      aria-hidden="true"
     >
       <path class="spark-area" [attr.d]="s.area" />
       <path class="spark-line" [attr.d]="s.line" pathLength="1" />
@@ -28,14 +27,10 @@ import { sparkline } from '../domain/sparkline';
 export class SparklineComponent {
   /** Valores en orden cronológico */
   readonly values = input.required<readonly number[]>();
-  /** Menos es mejor (tiempos): los valores bajos van arriba */
-  readonly invert = input(false);
-  /** Texto para lectores de pantalla */
-  readonly label = input('');
+  readonly width = input(112);
 
-  protected readonly width = 112;
   protected readonly height = 36;
   protected readonly spark = computed(() =>
-    sparkline(this.values(), this.width, this.height, { pad: 5, invert: this.invert() }),
+    sparkline(this.values(), this.width(), this.height, { pad: 5 }),
   );
 }

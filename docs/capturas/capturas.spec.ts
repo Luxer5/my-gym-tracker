@@ -1,6 +1,14 @@
 import { type Page } from '@playwright/test';
 import path from 'node:path';
-import { expect, goTab, hyroxCard, openExercise, test, toExerciseList } from '../../e2e/fixtures';
+import {
+  expect,
+  goTab,
+  openExercise,
+  openTest,
+  test,
+  toExerciseList,
+  toTestList,
+} from '../../e2e/fixtures';
 import { PASTE_DESKTOP } from '../../src/testing/race-paste';
 
 /**
@@ -125,11 +133,14 @@ async function fillHyrox(page: Page, t: HyroxEntry): Promise<void> {
 }
 
 async function addHyrox(page: Page, t: HyroxEntry): Promise<void> {
-  await page.getByRole('button', { name: '+ Nuevo test' }).click();
+  await toTestList(page);
+  await page.getByRole('button', { name: 'Nuevo test' }).click();
   await fillHyrox(page, t);
-  const dlg = page.getByRole('dialog');
-  await dlg.getByRole('button', { name: 'Guardar test' }).click();
-  await expect(dlg).toBeHidden();
+  await page.getByRole('button', { name: 'Guardar test' }).click();
+  await expect(page.locator('#hyrox-form')).toBeHidden();
+  // Si es un récord sale la celebración: se cierra y se sigue
+  if (await page.locator('.party').isVisible()) await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
 }
 
 /** Da de alta los datos ficticios de las capturas (empieza y termina en Gym) */
@@ -137,13 +148,12 @@ async function seed(page: Page): Promise<void> {
   for (const [name, category] of EXERCISES) await addExercise(page, name, category);
   for (const [exercise, ...rec] of RECORDS) await addRecord(page, exercise, ...rec);
   await toExerciseList(page);
-  await expect(page.locator('.ex-row')).toHaveCount(3 + EXERCISES.length);
+  await expect(page.locator('.item-row')).toHaveCount(3 + EXERCISES.length);
 
   await goTab(page, /Hyrox/);
   for (const t of HYROX) await addHyrox(page, t);
-  await expect(page.locator('#hyrox-summary .summary-val').first()).toHaveText(
-    String(4 + HYROX.length),
-  );
+  await toTestList(page);
+  await expect(page.locator('#hyrox-summary')).toContainText(`${4 + HYROX.length} tests`);
   await goTab(page, /Gym/);
 }
 
@@ -222,22 +232,29 @@ test.describe('README · escritorio', () => {
     await shot('gym-nuevo-pr');
     await page.keyboard.press('Escape');
 
-    // Hyrox con el historial de la estación con más tests
+    // Hyrox: la estación con más tests, corriendo uno contra otro
     await goTab(page, /Hyrox/);
-    await hyroxCard(page, 'SkiErg')
-      .getByRole('button', { name: /Historial/ })
-      .click();
+    const ski = await openTest(page, 'SkiErg');
+    await ski.getByRole('button', { name: /Historial/ }).click();
     await top(page);
     await shot('hyrox', { full: true });
 
-    // Tests de carrera: zonas del VAM y del de Jim Vance (datos ficticios de la demo)
-    await page
-      .locator('#run-tests')
-      .evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await shot('hyrox-carrera');
+    // Confirmación antes de borrar
+    await ski
+      .getByRole('button', { name: /Eliminar test/ })
+      .first()
+      .click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await shot('confirmar');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancelar' }).click();
+
+    // Tests de carrera: zonas del de Jim Vance (datos ficticios de la demo)
+    await openTest(page, "Test Jim Vance 30'");
+    await top(page);
+    await shot('hyrox-carrera', { full: true });
 
     // Nuevo test con peso a mano
-    await page.getByRole('button', { name: '+ Nuevo test' }).click();
+    await page.getByRole('button', { name: 'Nuevo test' }).click();
     await fillHyrox(page, {
       station: 'Sled Pull',
       preset: 'otro',
@@ -250,14 +267,15 @@ test.describe('README · escritorio', () => {
     await shot('hyrox-test');
     await page.keyboard.press('Escape');
 
-    // Confirmación antes de borrar
-    await hyroxCard(page, 'SkiErg')
-      .getByRole('button', { name: /Eliminar test/ })
-      .first()
-      .click();
-    await expect(page.getByRole('alertdialog')).toBeVisible();
-    await shot('confirmar');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancelar' }).click();
+    // Récord en una estación
+    const row = await openTest(page, 'RowErg');
+    await row.getByRole('button', { name: 'Registrar test' }).click();
+    await page.getByLabel('Minutos').fill('3');
+    await page.getByLabel('Segundos').fill('34');
+    await page.getByRole('button', { name: 'Guardar test' }).click();
+    await expect(page.locator('.party')).toBeVisible();
+    await shot('hyrox-record');
+    await page.keyboard.press('Escape');
 
     // Carreras: importar pegando el resultado oficial (texto de ejemplo ficticio)
     await goTab(page, /Carreras/);
@@ -318,6 +336,9 @@ test.describe('README · móvil', () => {
     await goTab(page, /Hyrox/);
     await top(page);
     await shot('movil-hyrox');
+    await openTest(page, 'SkiErg');
+    await top(page);
+    await shot('movil-estacion');
 
     await goTab(page, /Carreras/);
     await page.waitForTimeout(900);

@@ -1,5 +1,7 @@
-import { RunTest, RunTestKind } from '../core/models';
+import { NewRunTest, RunTest, RunTestKind } from '../core/models';
 import { fmtDelta, fmtKmh, fmtMinSec, fmtPace } from './format';
+import { Lane, inverse, lanes } from './lanes';
+import { ProgressPoint, timeline } from './progression';
 
 /**
  * Tests de carrera y sus zonas de entrenamiento, con las mismas fórmulas que Hyprogram:
@@ -16,6 +18,8 @@ export interface RunTestInfo {
   /** Nombre sin «Test»: título destacado de la ventana de registro */
   short: string;
   subtitle: string;
+  /** Lo que dura */
+  minutes: number;
   /** Cómo se hace, paso a paso */
   protocol: readonly string[];
 }
@@ -25,6 +29,7 @@ export const RUN_TEST_INFO: Record<RunTestKind, RunTestInfo> = {
     name: 'Test VAM',
     short: 'VAM',
     subtitle: 'Velocidad aeróbica máxima · 6 min',
+    minutes: 6,
     protocol: [
       'Calienta bien antes de empezar.',
       'Corre la máxima distancia posible en 6 minutos.',
@@ -36,6 +41,7 @@ export const RUN_TEST_INFO: Record<RunTestKind, RunTestInfo> = {
     name: "Test Jim Vance 30'",
     short: "Jim Vance 30'",
     subtitle: 'Umbral funcional · 30 min',
+    minutes: 30,
     protocol: [
       'Calienta 15-20 minutos.',
       'Corre 30 minutos a la máxima intensidad que puedas sostener.',
@@ -180,6 +186,35 @@ export const runTestsOf = (list: readonly RunTest[], kind: RunTestKind): RunTest
 export const runTestValue = (t: Pick<RunTest, 'kind' | 'distanceM' | 'paceSec'>): string =>
   t.kind === 'vam' ? `${t.distanceM ?? 0} m` : fmtPace(t.paceSec ?? 0);
 
+/** La cifra que mide un test: metros (VAM) o segundos por km (Jim Vance) */
+export const runTestFigure = (t: Pick<RunTest, 'kind' | 'distanceM' | 'paceSec'>): number =>
+  (t.kind === 'vam' ? t.distanceM : t.paceSec) ?? 0;
+
+/** Los tests de un tipo corriendo el mismo tiempo (6 o 30 minutos): gana el que llega más lejos */
+export const runTestLanes = (tests: readonly RunTest[]): Lane[] =>
+  lanes(tests, {
+    speed: (t) => (t.kind === 'vam' ? runTestFigure(t) : inverse(runTestFigure(t))),
+    text: runTestValue,
+    // Sin «/km», que ya va en el resultado de al lado
+    gap: (t, best) => runTestDiff(t, best).replace(' /km', ''),
+  });
+
+/** Evolución de los tests de un tipo; en los dos, subir es mejorar */
+export const runTestTimeline = (tests: readonly RunTest[]): ProgressPoint[] =>
+  timeline(
+    tests.map((t) => ({ date: t.date, value: runTestFigure(t) })),
+    { lowerIsBetter: tests[0]?.kind === 'vance30' },
+  );
+
+/** El mejor test hasta ahora, si el nuevo lo mejora; null si no o si es el primero de su tipo */
+export function beatenRunTest(list: readonly RunTest[], t: NewRunTest): RunTest | null {
+  const sign = t.kind === 'vam' ? 1 : -1;
+  const same = list.filter((x) => x.kind === t.kind && runTestFigure(x) > 0);
+  if (!same.length) return null;
+  const best = same.reduce((m, x) => (sign * (runTestFigure(x) - runTestFigure(m)) > 0 ? x : m));
+  return sign * (runTestFigure(t) - runTestFigure(best)) > 0 ? best : null;
+}
+
 /** Lo que acompaña al resultado: «14,0 km/h · 4:17 /km» o «181 lpm · 250 W» */
 export function runTestDetail(t: RunTest): string {
   if (t.kind === 'vam') {
@@ -197,15 +232,21 @@ export interface RunTestProgress {
   better: boolean;
 }
 
+/** Diferencia con otro test del mismo tipo: «+60 m» (VAM) o «−0:08 /km» (Jim Vance); vacío si no hay */
+export function runTestDiff(
+  t: Pick<RunTest, 'kind' | 'distanceM' | 'paceSec'>,
+  other: Pick<RunTest, 'kind' | 'distanceM' | 'paceSec'>,
+): string {
+  const diff = Math.round(runTestFigure(t) - runTestFigure(other));
+  if (!diff) return '';
+  return t.kind === 'vam' ? `${diff > 0 ? '+' : '−'}${Math.abs(diff)} m` : `${fmtDelta(diff)} /km`;
+}
+
 /** Cambio respecto al test anterior: más metros en el VAM o un ritmo más rápido en el de Jim Vance */
 export function runTestProgress(latest: RunTest, previous: RunTest | undefined): RunTestProgress {
   if (!previous) return { text: 'Primer test', better: false };
-  if (latest.kind === 'vam') {
-    const diff = (latest.distanceM ?? 0) - (previous.distanceM ?? 0);
-    if (!diff) return { text: 'Igual que el anterior', better: false };
-    return { text: `${diff > 0 ? '+' : '−'}${Math.abs(diff)} m vs. el anterior`, better: diff > 0 };
-  }
-  const diff = Math.round((latest.paceSec ?? 0) - (previous.paceSec ?? 0));
+  const diff = runTestDiff(latest, previous);
   if (!diff) return { text: 'Igual que el anterior', better: false };
-  return { text: `${fmtDelta(diff)} /km vs. el anterior`, better: diff < 0 };
+  const gain = runTestFigure(latest) - runTestFigure(previous);
+  return { text: `${diff} vs. el anterior`, better: latest.kind === 'vam' ? gain > 0 : gain < 0 };
 }

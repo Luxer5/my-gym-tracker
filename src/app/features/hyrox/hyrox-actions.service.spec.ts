@@ -44,7 +44,7 @@ describe('HyroxActions', () => {
       date: TODAY,
       note: '',
     });
-    expect(ctx.status).toHaveBeenLastCalledWith('RowErg · 07:05 guardado ✓', true);
+    expect(ctx.status).toHaveBeenLastCalledWith('RowErg · 7:05 guardado ✓', true);
   });
 
   it('deletes after confirming', async () => {
@@ -52,7 +52,7 @@ describe('HyroxActions', () => {
     const p = svc.deleteTest('h1');
     const req = await answerConfirm(ctx.confirm, true);
     expect(await p).toBe(true);
-    expect(req.message).toBe('¿Eliminar el test de SkiErg (03:48)?');
+    expect(req.message).toBe('¿Eliminar el test de SkiErg (3:48)?');
     expect(del).toHaveBeenCalledWith('h1');
   });
 

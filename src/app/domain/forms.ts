@@ -152,6 +152,23 @@ export const emptyHyroxForm = (now: Date = new Date()): HyroxForm => ({
   note: '',
 });
 
+/** Formulario para repetir un test: la misma estación con su distancia o peso, sin tiempo */
+export function repeatHyroxForm(
+  t: { station: string; param: number | null },
+  now: Date = new Date(),
+): HyroxForm {
+  const listed = (HYROX_STATIONS as readonly string[]).includes(t.station);
+  const cfg = stationConfig(t.station);
+  const preset = cfg.kind !== 'none' && t.param != null && cfg.presets.includes(t.param);
+  return {
+    ...emptyHyroxForm(now),
+    station: listed ? t.station : CUSTOM_STATION,
+    customName: listed ? '' : t.station,
+    preset: cfg.kind === 'none' ? '' : preset ? String(t.param) : OTHER_PRESET,
+    custom: cfg.kind === 'none' || preset || t.param == null ? '' : String(t.param),
+  };
+}
+
 export function formToHyrox(f: HyroxForm, now: Date = new Date()): FormResult<NewHyroxTest> {
   const cfg = stationConfig(f.station);
   const station = f.station === CUSTOM_STATION ? f.customName.trim() || CUSTOM_STATION : f.station;

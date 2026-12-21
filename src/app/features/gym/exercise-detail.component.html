@@ -75,13 +75,13 @@
   </button>
 
   @if (record(); as r) {
-    <section class="detail-trend">
+    <section class="detail-section">
       <h3 class="detail-h3">Evolución del {{ r.type }}</h3>
       @if (points().length) {
         <app-progress-line
           [points]="points()"
           [unit]="ex.unit"
-          [label]="r.type + ' de ' + ex.name"
+          [label]="'Evolución del ' + r.type + ' de ' + ex.name"
         />
       } @else {
         <p class="detail-note">

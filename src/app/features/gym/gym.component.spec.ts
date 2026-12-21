@@ -28,9 +28,9 @@ describe('GymComponent', () => {
   const start = async (url = '/gym') => {
     ({ el } = await openRoute(ctx, url));
   };
-  const rows = () => [...el.querySelectorAll<HTMLElement>('.ex-row')];
-  const row = (name: string) => rows().find((r) => textOf(r.querySelector('.ex-name')) === name)!;
-  const names = () => rows().map((r) => textOf(r.querySelector('.ex-name')));
+  const rows = () => [...el.querySelectorAll<HTMLElement>('.item-row')];
+  const row = (name: string) => rows().find((r) => textOf(r.querySelector('.item-name')) === name)!;
+  const names = () => rows().map((r) => textOf(r.querySelector('.item-name')));
   const detail = () => el.querySelector<HTMLElement>('app-exercise-detail')!;
   const button = (label: string) =>
     el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
@@ -55,8 +55,8 @@ describe('GymComponent', () => {
       expect(textOf(el.querySelector('#gym-summary'))).toBe('3 ejercicios · 3 PR · 2 RM');
       expect(
         rows().map((r) => [
-          rowText(r.querySelector('.ex-row-text')),
-          rowText(r.querySelector('.ex-mark')),
+          rowText(r.querySelector('.item-text')),
+          rowText(r.querySelector('.item-mark')),
         ]),
       ).toEqual([
         ['Sentadilla Piernas · 20 sep 2026', '140 kg · PR'],
@@ -74,7 +74,7 @@ describe('GymComponent', () => {
       expect(plates('Press banca')).toEqual(['red', 'green', 'steel']);
       expect(plates('Dominadas lastradas')).toEqual([]);
       const k = (name: string) =>
-        Number(row(name).querySelector<HTMLElement>('.ex-val')!.style.getPropertyValue('--k'));
+        Number(row(name).querySelector<HTMLElement>('.item-val')!.style.getPropertyValue('--k'));
       expect(k('Sentadilla')).toBe(1);
       expect(k('Press banca')).toBeCloseTo(95 / 140);
     });
@@ -116,7 +116,7 @@ describe('GymComponent', () => {
         createdAt: '2026-10-07T00:00:00.000Z',
       });
       await settle();
-      expect(el.querySelector('.ex-row img')).toBeNull();
+      expect(el.querySelector('.item-row img')).toBeNull();
       expect(names().at(-1)).toContain('<img');
     });
   });
@@ -243,7 +243,7 @@ describe('GymComponent', () => {
       expect(textOf(party.querySelector('.party-title'))).toBe('Nuevo PR');
       expect(textOf(party.querySelector('.party-num [aria-hidden]'))).toBe('102,5');
       expect(rowText(party.querySelector('.party-gain'))).toBe(
-        '+7,5 kg sobre los 95 kgdel 10 jul 2026',
+        '+7,5 kg sobre los 95 kg del 10 jul 2026',
       );
       expect(party.querySelector('app-progress-line [role="img"]')!.ariaLabel).toBe(
         'Evolución del PR de Press banca: 95 kg el 10 jul 2026, 102,5 kg el 7 oct 2026',
@@ -353,7 +353,7 @@ describe('GymComponent', () => {
 
     it('shows the first exercise next to the list and marks the open one', async () => {
       await start();
-      const current = () => textOf(el.querySelector('.ex-row[aria-current="true"] .ex-name'));
+      const current = () => textOf(el.querySelector('.item-row[aria-current="true"] .item-name'));
       expect(textOf(detail().querySelector('.detail-name'))).toBe('Sentadilla');
       expect(current()).toBe('Sentadilla');
       expect(button('Volver a Ejercicios')).toBeNull();

@@ -24,7 +24,10 @@ Firestore) publicado en Netlify. La arquitectura copia la de InversionDashboard;
 - `src/app/features/<pantalla>/`: componentes standalone, `OnPush`, `inject()`, signals; las
   escrituras van en un servicio `*Actions`. Rutas con carga diferida en `app.routes.ts` y pestañas
   en `features/sections.ts`.
-- `src/app/shared/`: piezas sin estado (modal, resumen, toasts, diálogo de confirmación, pipes).
+- `src/app/shared/`: piezas sin estado (modal, resumen, toasts, diálogo de confirmación, pipes) y las
+  que comparten las pantallas: `listDetail()` (lista + ficha con la elegida en la URL, al lado en
+  escritorio y a pantalla completa en el móvil), `app-progress-line` (evolución), `app-lanes` (tests
+  uno contra otro) y `app-celebration` (marca superada).
 - Estilos globales en `src/styles.css`; no hay CSS por componente. Diseño **«Telemetría»** (mockup aprobado en diciembre de 2026): grafito neutro con tokens semánticos en `:root` (`--bg`, `--surface`, `--text-2`…), una sola letra variable (Archivo, ejes `wght` y `wdth`: las cifras se ensanchan con el peso), el color lo ponen los discos de competición (`--plate-*`) y el lima (`--accent`) queda para la marca y el único botón principal de cada pantalla. Lo elegido va en blanco (`aria-pressed`, `aria-current`) o con la marca que se desliza (`appMarker`). Iconos SVG de `shared/icon.component.ts` (nunca emojis). Las secciones son una barra inferior fija en el móvil (`--nav-h`). Guía seguida: skill `ui-ux-pro-max`.
 
 ## Comandos
@@ -70,9 +73,10 @@ npm run format
   `domain/race-import.ts` lee el texto por etiquetas. Si
   cambia el formato de la web, se ajustan las etiquetas y se añade el texto nuevo a
   `src/testing/race-paste.ts` con su caso en `race-import.spec.ts`.
-- **Gráficas**: configuración en `features/carreras/race-charts.ts` y
-  `features/hyrox/run-test-charts.ts` (con spec), colores de `RACE_COLORS` y `ZONE_COLORS` (rampa
-  ordinal de azules; Z5a/b/c comparten el de la zona 5), validados para el fondo oscuro `#181b1e`.
+- **Gráficas**: Chart.js solo en Carreras, con la configuración en
+  `features/carreras/race-charts.ts` (con spec); la evolución de Gym y Hyrox es SVG propio. Colores
+  de `RACE_COLORS` y `ZONE_COLORS` (`features/hyrox/zone-colors.ts`, rampa ordinal de azules;
+  Z5a/b/c comparten el de la zona 5), validados para el fondo oscuro `#181b1e`.
   Un color nuevo se valida antes con el script de la guía de visualización (`dataviz`; `--ordinal`
   para escalas como las zonas). Cifras en barras, notas en puntos y guía bajo el puntero son plugins
   de `shared/chart-plugins.ts`: el texto va con las tintas del tema, nunca con el color de la serie.

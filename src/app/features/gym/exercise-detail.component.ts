@@ -17,9 +17,9 @@ import { byDateDesc, lastRecordDate, mainRecord, recordMarks } from '../../domai
 import { FORMAT_PIPES } from '../../shared/format.pipes';
 import { IconComponent } from '../../shared/icon.component';
 import { MarkerDirective } from '../../shared/marker.directive';
+import { ProgressLineComponent } from '../../shared/progress-line.component';
 import { GymActions } from './gym-actions.service';
 import { PercentCalcComponent } from './percent-calc.component';
-import { ProgressLineComponent } from './progress-line.component';
 
 /**
  * Ficha de un ejercicio: sus marcas (PR, 3RM, 5RM), los porcentajes de la elegida con la barra

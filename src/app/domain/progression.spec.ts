@@ -1,5 +1,5 @@
 import { LiftRecord, RecordType } from '../core/models';
-import { progression } from './progression';
+import { progression, timeline } from './progression';
 
 const rec = (date: string, value: number, type: RecordType = 'PR'): LiftRecord => ({
   id: `${date}-${value}`,
@@ -57,5 +57,20 @@ describe('progression', () => {
       'PR',
     );
     expect(p.map((x) => x.label)).toEqual(['auto', 'none', 'auto', 'wide', 'auto']);
+  });
+});
+
+describe('timeline', () => {
+  it('with times, the fastest goes on top and is the one that counts on its day', () => {
+    const p = timeline(
+      [
+        { date: '2026-02-01', value: 228 },
+        { date: '2026-02-01', value: 235 },
+        { date: '2026-01-01', value: 241 },
+      ],
+      { lowerIsBetter: true },
+    );
+    expect(p.map((x) => x.value)).toEqual([241, 228]);
+    expect(p.map((x) => x.y)).toEqual([0, 1]);
   });
 });

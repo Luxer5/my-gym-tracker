@@ -1,6 +1,6 @@
-<section id="gym" class="gym" [class.gym--detail]="!showList()">
-  @if (showList()) {
-    <div class="gym-list">
+<section id="gym" class="board" [class.board--detail]="!nav.showList()">
+  @if (nav.showList()) {
+    <div class="board-list">
       <div class="section-head">
         <div>
           <h1 class="section-title">Ejercicios</h1>
@@ -38,9 +38,9 @@
         }
 
         <div
-          class="ex-list"
+          class="item-list"
           id="exercise-grid"
-          [class.stagger]="intro()"
+          [class.stagger]="nav.intro()"
           [appMarker]="shown()?.id ?? null"
           [markerItems]="list()"
         >
@@ -51,7 +51,7 @@
               [exercise]="ex"
               [top]="top()"
               [current]="ex.id === shown()?.id"
-              (chosen)="open(ex.id)"
+              (chosen)="nav.open(ex.id)"
             />
           } @empty {
             <app-empty-state icon="dumbbell"
@@ -65,12 +65,12 @@
 
   @if (shown(); as ex) {
     <app-exercise-detail
-      class="gym-detail"
+      class="board-detail"
       [exercise]="ex"
-      [fullScreen]="!wide()"
+      [fullScreen]="!nav.wide()"
       (addRecord)="recordForId.set(ex.id)"
       (edit)="editingId.set(ex.id)"
-      (back)="toList()"
+      (back)="nav.toList()"
     />
   }
 </section>

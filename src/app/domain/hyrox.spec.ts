@@ -1,5 +1,16 @@
 import { HyroxTest } from '../core/models';
-import { groupKey, hyroxGroups, hyroxSummary, paramLabel, split500, stationConfig } from './hyrox';
+import {
+  beatenHyrox,
+  groupKey,
+  hyroxGroups,
+  hyroxLanes,
+  hyroxSummary,
+  hyroxTimeline,
+  lastTestDate,
+  paramLabel,
+  split500,
+  stationConfig,
+} from './hyrox';
 
 const t = (
   id: string,
@@ -48,18 +59,30 @@ describe('hyrox', () => {
     ];
     const groups = hyroxGroups(list);
 
-    it('groups by station + parameter, sorted by station then parameter', () => {
-      expect(groups.map((g) => g.key)).toEqual(['RowErg|2000 m', 'SkiErg|500 m', 'SkiErg|1000 m']);
+    it('groups by station + parameter, in race order and then by parameter', () => {
+      expect(groups.map((g) => g.key)).toEqual(['SkiErg|500 m', 'SkiErg|1000 m', 'RowErg|2000 m']);
+    });
+
+    it('running and custom stations go after the race ones', () => {
+      const names = ['Zancadas', 'Running', 'Wall Balls', 'Circuito A', 'Sled Push'];
+      const list = names.map((n, i) => t(`${i}`, n, null, 100, '2026-01-01'));
+      expect(hyroxGroups(list).map((g) => g.station)).toEqual([
+        'Sled Push',
+        'Wall Balls',
+        'Running',
+        'Circuito A',
+        'Zancadas',
+      ]);
     });
 
     it('the pace per 500 m comes from the best test', () => {
-      expect(groups.map((g) => g.bestSplit500)).toEqual([120, 110, 112.5]);
+      expect(groups.map((g) => g.bestSplit500)).toEqual([110, 112.5, 120]);
       const [wb] = hyroxGroups([t('w', 'Wall Balls', 6, 300, '2026-09-01')]);
       expect(wb.bestSplit500).toBeNull();
     });
 
     it('entries go from best to worst time', () => {
-      const ski = groups[2];
+      const ski = groups[1];
       expect(ski.entries.map((e) => e.id)).toEqual(['h2', 'h1', 'h5']);
       expect(ski.best.id).toBe('h2');
       expect(ski.hasPB).toBe(true);
@@ -67,9 +90,9 @@ describe('hyrox', () => {
 
     it('improvement compares the earliest test with the best one', () => {
       // primero (ago): 250 s → mejor: 225 s
-      expect(groups[2].improvement).toBe(25);
-      expect(groups[0].improvement).toBe(0);
-      expect(groups[0].hasPB).toBe(false);
+      expect(groups[1].improvement).toBe(25);
+      expect(groups[2].improvement).toBe(0);
+      expect(groups[2].hasPB).toBe(false);
     });
 
     it('no improvement when the first test is the best', () => {
@@ -81,12 +104,41 @@ describe('hyrox', () => {
       expect(g.hasPB).toBe(true);
     });
 
+    it('the last test of a group is not always the best one', () => {
+      expect(lastTestDate(groups[1])).toBe('2026-10-01');
+      expect(lastTestDate(groups[2])).toBe('2026-09-05');
+    });
+
+    it('the tests of a group race each other and their times go up when they improve', () => {
+      const { entries } = groups[1];
+      expect(
+        hyroxLanes(entries).map((l) => [l.id, +l.done.toFixed(4), l.best, l.text, l.gap]),
+      ).toEqual([
+        ['h2', 1, true, '3:45', ''],
+        ['h1', 0.9375, false, '4:00', '+0:15'],
+        ['h5', 0.9, false, '4:10', '+0:25'],
+      ]);
+      expect(hyroxTimeline(entries).map((p) => [p.value, +p.y.toFixed(2)])).toEqual([
+        [250, 0],
+        [240, 0.4],
+        [225, 1],
+      ]);
+    });
+
+    it('beatenHyrox: only a faster test of the same station and parameter', () => {
+      const { id: _, ...faster } = t('', 'SkiErg', 1000, 220, '2026-10-05');
+      expect(beatenHyrox(list, faster)?.id).toBe('h2');
+      expect(beatenHyrox(list, { ...faster, totalSec: 225 })).toBeNull();
+      expect(beatenHyrox(list, { ...faster, param: 2000 })).toBeNull();
+      expect(beatenHyrox([], faster)).toBeNull();
+    });
+
     it('empty list', () => {
       expect(hyroxGroups([])).toEqual([]);
     });
   });
 
-  it('hyroxSummary counts tests, stations and combos', () => {
+  it('hyroxSummary counts tests and stations', () => {
     expect(
       hyroxSummary([
         t('a', 'SkiErg', 1000, 1, '2026-01-01'),
@@ -94,6 +146,6 @@ describe('hyrox', () => {
         t('c', 'SkiErg', 500, 1, '2026-01-01'),
         t('d', 'Running', 400, 1, '2026-01-01'),
       ]),
-    ).toEqual({ tests: 4, stations: 2, combos: 3 });
+    ).toEqual({ tests: 4, stations: 2 });
   });
 });

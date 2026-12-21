@@ -1,18 +1,38 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  OnInit,
+  afterNextRender,
   computed,
   inject,
+  input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
-import { HyroxForm, OTHER_PRESET, defaultPreset, emptyHyroxForm } from '../../domain/forms';
-import { CUSTOM_STATION, HYROX_STATIONS, stationConfig } from '../../domain/hyrox';
+import { HyroxTest, NewHyroxTest } from '../../core/models';
+import { TrainingStore } from '../../core/state/training-store';
+import {
+  HyroxForm,
+  OTHER_PRESET,
+  defaultPreset,
+  emptyHyroxForm,
+  formToHyrox,
+  repeatHyroxForm,
+} from '../../domain/forms';
+import { CUSTOM_STATION, HYROX_STATIONS, beatenHyrox, stationConfig } from '../../domain/hyrox';
 import { ModalComponent } from '../../shared/modal.component';
 import { HyroxActions } from './hyrox-actions.service';
 
+/** Un test guardado y la mejor marca que supera, si supera alguna */
+export interface SavedHyrox {
+  test: NewHyroxTest;
+  previous: HyroxTest | null;
+}
+
 /**
- * Ventana de nuevo test Hyrox. Según la estación se pide distancia, peso o nada (con valores
+ * Ventana de nuevo test Hyrox. Desde la ficha de una estación se abre con ella puesta. Según la estación se pide distancia, peso o nada (con valores
  * habituales y la opción de escribir otro); en «Otro» se escribe el nombre.
  */
 @Component({
@@ -21,8 +41,12 @@ import { HyroxActions } from './hyrox-actions.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hyrox-form.component.html',
 })
-export class HyroxFormComponent {
+export class HyroxFormComponent implements OnInit {
   private readonly actions = inject(HyroxActions);
+  private readonly store = inject(TrainingStore);
+  /** Test que se repite: su estación y su distancia o peso vienen puestos */
+  readonly repeat = input<Pick<HyroxTest, 'station' | 'param'> | null>(null);
+  readonly saved = output<SavedHyrox>();
   readonly closed = output<void>();
 
   protected readonly stations = HYROX_STATIONS;
@@ -33,6 +57,21 @@ export class HyroxFormComponent {
   protected readonly cfg = computed(() => stationConfig(this.form().station));
   protected readonly isCustomStation = computed(() => this.form().station === CUSTOM_STATION);
   protected readonly isOther = computed(() => this.form().preset === OTHER_PRESET);
+
+  private readonly stationField = viewChild.required<ElementRef<HTMLElement>>('stationField');
+  private readonly minutesField = viewChild.required<ElementRef<HTMLElement>>('minutesField');
+
+  constructor() {
+    // Con la estación puesta, lo primero que falta es el tiempo
+    afterNextRender(() =>
+      (this.repeat() ? this.minutesField() : this.stationField()).nativeElement.focus(),
+    );
+  }
+
+  ngOnInit(): void {
+    const repeat = this.repeat();
+    if (repeat) this.form.set(repeatHyroxForm(repeat));
+  }
 
   protected val(e: Event): string {
     return (e.target as HTMLInputElement | HTMLSelectElement).value;
@@ -51,8 +90,13 @@ export class HyroxFormComponent {
     e.preventDefault();
     if (this.saving()) return;
     this.saving.set(true);
+    // La marca que supera se busca antes de guardar: después la lista ya trae el test nuevo
+    const res = formToHyrox(this.form());
+    const previous = res.ok ? beatenHyrox(this.store.hyrox(), res.data) : null;
     const ok = await this.actions.addTest(this.form());
     this.saving.set(false);
-    if (ok) this.closed.emit();
+    if (!ok) return;
+    if (res.ok) this.saved.emit({ test: res.data, previous });
+    this.closed.emit();
   }
 }

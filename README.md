@@ -15,14 +15,16 @@ entra con su cuenta de Google y solo ve sus datos.
   con el mejor PR, 3RM y 5RM, los porcentajes de cualquiera de ellos (del 50 al 100 % o el que se
   escriba) con los discos que hay que montar, la evolución y el historial con notas. Superar una
   marca se celebra a pantalla completa.
-- **Hyrox**: tests por estación (SkiErg, RowErg, Sled Push/Pull, Farmer's Carry, Wall Balls…). Se
-  agrupan por estación y distancia/peso; cada grupo muestra la mejor marca, la mejora desde el
-  primer test y el historial. Estaciones con nombre libre («Otro»).
+- **Hyrox**: tests por estación (SkiErg, RowErg, Sled Push/Pull, Farmer's Carry, Wall Balls…), en el
+  orden de la carrera y agrupados por distancia/peso. Cada una tiene su ficha con la mejor marca, el
+  ritmo, los tests corriendo uno contra otro, la evolución y el historial. Estaciones con nombre
+  libre («Otro»).
 - **Tests de carrera** (en Hyrox): Test VAM (máxima distancia en 6 minutos) y Test de Jim Vance de
   30 minutos (ritmo medio, FC de los últimos 20' y, opcionalmente, potencia). Con el último test de
   cada tipo calcula las zonas de entrenamiento con las mismas fórmulas que Hyprogram: del 65 al 95 %
   de la VAM, y las zonas Z1–Z5c de ritmo y de FC del umbral funcional. Las zonas se ven como barras
-  y franjas sobre una escala común, y la progresión de cada test en una gráfica.
+  y franjas sobre una escala común. Mejorar una marca, aquí o en una estación, se celebra como en
+  Gym.
 - **Carreras**: importa tus resultados oficiales de HYROX desde tu ficha de
   [results.hyrox.com](https://results.hyrox.com/) con un toque en el marcador «Importar en GYM
   LOG» (o copiándola y pegándola). La app lee los 8 runs, las 8
@@ -80,9 +82,11 @@ Si supera la mejor marca de su tipo, se celebra: cuánto mejora, los discos nuev
 
 ### Hyrox
 
-Los tests se agrupan por estación y distancia/peso. Cada tarjeta muestra la mejor marca y, si hay
-más de un test, el badge PB, lo que se ha mejorado desde el primero y una minigráfica con la
-tendencia (más rápido, más arriba).
+La lista va en el orden de la carrera, con una fila por estación y distancia/peso: mejor marca, lo
+mejorado desde el primer test y la tendencia (más rápido, más arriba). Al pulsar una se abre su ficha
+(`/hyrox?test=…`), al lado en el escritorio y a pantalla completa en el móvil. «Tus tests, uno contra
+otro» pone cada test en una calle y los suelta a la vez, cada uno a su ritmo: la mejor marca y los
+más recientes, hasta cinco. Debajo, la evolución y el historial con notas.
 
 ![Hyrox](docs/screenshots/hyrox.png)
 
@@ -91,9 +95,14 @@ Carry, Lunges, Wall Balls) con valores habituales o uno escrito a mano, o nada.
 
 ![Nuevo test Hyrox](docs/screenshots/hyrox-test.png)
 
-Debajo, los tests de carrera. Cada tarjeta enseña el último resultado, la diferencia con el anterior,
-la progresión (con dos tests o más; en el ritmo, más rápido queda arriba), las zonas que salen del
-último, cómo se hace el test y el historial:
+«Registrar test», en la ficha, abre el formulario con la estación ya puesta y el cursor en el tiempo.
+Si la marca mejora, lo cuenta a pantalla completa, con el nuevo test corriendo contra los anteriores:
+
+![Nuevo récord en Hyrox](docs/screenshots/hyrox-record.png)
+
+Los tests de carrera son las filas de «Carrera», al final de la lista. Su ficha enseña el último
+resultado, la diferencia con el anterior, las zonas que salen de él, los tests en sus calles, la
+evolución (en el ritmo, más rápido queda arriba), cómo se hace el test y el historial:
 
 - **Test VAM**: VAM (km/h) = km recorridos en 6' × 10; cada zona es el ritmo al 65, 70, 85, 90 y
   95 % de la VAM, con su velocidad. La barra de cada zona mide su % de la VAM.
@@ -179,9 +188,9 @@ se duplica. Se admiten de 2 a 40 km/h (de 30:00 a 1:30 /km).
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | <img src="docs/screenshots/movil-gym.png" width="200" alt="Gym en móvil"> | <img src="docs/screenshots/movil-ejercicio.png" width="200" alt="Ficha de un ejercicio en móvil"> | <img src="docs/screenshots/movil-nuevo-pr.png" width="200" alt="Marca superada en móvil"> | <img src="docs/screenshots/movil-hyrox.png" width="200" alt="Hyrox en móvil"> |
 
-| Carreras                                                                            | Ficha de una carrera                                                              | Ritmos                                                                          |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| <img src="docs/screenshots/movil-carreras.png" width="200" alt="Carreras en móvil"> | <img src="docs/screenshots/movil-carrera.png" width="200" alt="Carrera en móvil"> | <img src="docs/screenshots/movil-ritmos.png" width="200" alt="Ritmos en móvil"> |
+| Estación                                                                                         | Carreras                                                                            | Ficha de una carrera                                                              | Ritmos                                                                          |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/movil-estacion.png" width="200" alt="Ficha de una estación en móvil"> | <img src="docs/screenshots/movil-carreras.png" width="200" alt="Carreras en móvil"> | <img src="docs/screenshots/movil-carrera.png" width="200" alt="Carrera en móvil"> | <img src="docs/screenshots/movil-ritmos.png" width="200" alt="Ritmos en móvil"> |
 
 ## Arquitectura
 
@@ -199,8 +208,9 @@ src/
     │   ├── records.ts     mejores marcas PR/RM, resumen y filtros de Gym
     │   ├── percentages.ts porcentajes de una marca: valores habituales, regla y peso que corresponde
     │   ├── plates.ts      discos que hay que montar para un peso y con qué se carga cada ejercicio
-    │   ├── progression.ts puntos de la evolución de una marca
-    │   ├── hyrox.ts       estaciones, agrupación por estación + parámetro, mejoras
+    │   ├── progression.ts puntos de la evolución de una marca (de más es mejor o de menos es mejor)
+    │   ├── lanes.ts       tests uno contra otro: hasta dónde llega cada uno cuando acaba el mejor
+    │   ├── hyrox.ts       estaciones en orden de carrera, agrupación por parámetro, mejoras, récords
     │   ├── run-tests.ts   tests de carrera (VAM, Jim Vance 30'): zonas de ritmo y FC, progreso
     │   ├── race.ts        carreras: tramos, reparto, ritmo, conclusiones, comparaciones, PB
     │   ├── race-import.ts lectura del resultado oficial pegado (por etiquetas, tolerante)
@@ -217,22 +227,22 @@ src/
     │   ├── services/      avisos (toasts), confirmación, títulos, tema de las gráficas y con qué se
     │   │                  carga cada ejercicio (en el dispositivo)
     │   └── providers.ts   elige el backend según el entorno
-    ├── shared/            modal, resumen, barra segmentada, gráfica (Chart.js) y sus plugins,
-    │                      cifras que cuentan, barra con discos, marca que se desliza, minigráfica,
+    ├── shared/            lista y ficha (`listDetail`), evolución, tests por calles, marca superada,
+    │                      modal, resumen, barra segmentada, gráfica (Chart.js) y sus plugins, cifras
+    │                      que cuentan, barra con discos, marca que se desliza, minigráfica,
     │                      esqueletos de carga, toasts, pipes
     └── features/
         ├── login/         acceso con Google
         ├── shell/         cabecera, secciones (barra inferior en el móvil) y pantalla activa
-        ├── gym/           lista, ficha de ejercicio, porcentajes, evolución, marca superada,
-        │                  formularios y GymActions
-        ├── hyrox/         pantalla, tarjetas de estación y de test de carrera, gráficas y colores
-        │                  de zonas, formularios y HyroxActions
+        ├── gym/           lista, ficha de ejercicio, porcentajes, formularios y GymActions
+        ├── hyrox/         lista, ficha de estación y de test de carrera, colores de las zonas,
+        │                  formularios y HyroxActions
         ├── carreras/      listado, importación, ficha, configuración de gráficas y RaceActions
         └── ritmos/        calculadora de ritmos con sus favoritos y PaceActions
 ```
 
-Las gráficas usan Chart.js, que se carga solo con las pestañas Hyrox y Carreras (no pesa en el
-arranque). Sus colores están validados para el fondo oscuro, con separación suficiente también con
+La evolución de Gym y Hyrox y las minigráficas son SVG propio (`shared/progress-line.component.ts`).
+Las de Carreras usan Chart.js, que se carga solo con esa pestaña (no pesa en el arranque). Sus colores están validados para el fondo oscuro, con separación suficiente también con
 daltonismo. Las cifras sobre las barras, las notas en los puntos y la guía bajo el puntero son
 plugins propios (`shared/chart-plugins.ts`), sin dependencias nuevas.
 
@@ -240,8 +250,8 @@ plugins propios (`shared/chart-plugins.ts`), sin dependencias nuevas.
   web) que se ensancha con el peso, y el color puesto por los discos de competición. El lima queda
   para la marca y el botón principal de cada pantalla.
 - **Movimiento**: los discos entran en la barra al cambiar el peso (solo los nuevos), las filas en
-  cascada, las cifras principales cuentan hasta su valor y la opción elegida se desliza de una a
-  otra. Todo usa los tokens `--dur-*` / `--ease-*` de `styles.css` y, si el sistema pide
+  cascada, los tests salen a la vez por sus calles y llegan cada uno a su ritmo, las cifras
+  principales cuentan hasta su valor y la opción elegida se desliza de una a otra. Todo usa los tokens `--dur-*` / `--ease-*` de `styles.css` y, si el sistema pide
   «reducir movimiento», se ve directamente el estado final (también en las gráficas).
 
 - Los componentes solo pintan; las escrituras pasan por los servicios `*Actions` (validación del

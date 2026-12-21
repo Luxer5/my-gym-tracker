@@ -25,8 +25,10 @@
   --bad: #ff9e80;
   --danger: #ff8a7a;
   --tick: #69727a;
-  /* El escenario: luz de sala detrás de lo que se está mirando */
-  --stage: radial-gradient(ellipse 62% 46% at 50% 44%, #363d43 0%, #20252a 58%, #181b1e 100%);
+  /* El escenario: luz de sala detrás de la cifra, mida lo que mida la ficha */
+  --stage: radial-gradient(ellipse 62% 380px at 50% 300px, #363d43 0%, #20252a 58%, #181b1e 100%);
+  /* La misma luz en una caja pequeña */
+  --stage-box: radial-gradient(ellipse 62% 46% at 50% 44%, #363d43 0%, #20252a 58%, #181b1e 100%);
 
   /* Discos de competición (IWF) */
   --plate-red: #e23b3f;
@@ -146,7 +148,6 @@ ul {
 .chart-title,
 .step-title,
 .modal-title,
-.hx-name,
 .race-name,
 .party-title {
   font-weight: 800;
@@ -156,7 +157,6 @@ ul {
 }
 /* Cifras: tabulares, para que no bailen al cambiar */
 .summary-val,
-.time-display,
 .race-time,
 .hero-value,
 .stat-value,
@@ -164,7 +164,7 @@ ul {
 .slider-value,
 .pace-input,
 .fav-main,
-.ex-val,
+.item-val,
 .station-val,
 .data-table .num {
   font-variant-numeric: tabular-nums;
@@ -225,7 +225,7 @@ ul {
   max-width: 420px;
   padding: 3rem 2rem 2rem;
   border-radius: var(--r-panel);
-  background: var(--stage);
+  background: var(--stage-box);
 }
 .login-logo {
   font-size: 3rem;
@@ -779,34 +779,34 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 0 0 3px var(--surface);
 }
 
-/* ── 8. GYM ────────────────────────────────────────────────── */
-.gym {
+/* ── 8. LISTA Y FICHA (Gym y Hyrox) Y PORCENTAJES ──────────── */
+.board {
   display: grid;
   gap: 24px;
 }
 @media (min-width: 1000px) {
-  .gym {
+  .board {
     grid-template-columns: minmax(340px, 408px) minmax(0, 1fr);
     align-items: start;
   }
   /* Con una lista larga, la ficha acompaña */
-  .gym-detail {
+  .board-detail {
     position: sticky;
     top: 12px;
   }
 }
-.gym-list {
+.board-list {
   min-width: 0;
 }
-.gym .section-head {
+.board .section-head {
   flex-wrap: nowrap;
   margin-bottom: 1rem;
 }
-.gym .section-title {
+.board .section-title {
   font-size: 1.875rem;
 }
-.gym-detail,
-.ex-list > app-exercise-row {
+.board-detail,
+.item-list > [data-marker] {
   display: block;
   min-width: 0;
 }
@@ -858,19 +858,19 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Lista: la fila elegida la señala un fondo que se desliza (escritorio) */
-.ex-list {
+.item-list {
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.ex-list > .marker {
+.item-list > .marker {
   border-radius: var(--r-card);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
-.ex-row {
+.item-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(88px, auto);
   align-items: center;
@@ -887,37 +887,51 @@ input[type='range']::-moz-range-thumb {
     transform var(--dur-1) var(--ease-out);
 }
 @media (hover: hover) {
-  .ex-row:not([aria-current]):hover {
+  .item-row:not([aria-current]):hover {
     background: var(--surface);
   }
 }
-.ex-row:active {
+.item-row:active {
   transform: scale(0.985);
 }
-.ex-row-text {
+.item-text {
   min-width: 0;
 }
-.ex-name {
+.item-name {
   display: block;
   overflow-wrap: anywhere;
   font-size: 1.0625rem;
   font-weight: 680;
   line-height: 1.2;
 }
-.ex-sub,
-.ex-tag {
+.item-sub,
+.item-tag {
   display: block;
   margin-top: 5px;
   font-size: 0.8125rem;
   line-height: 1.3;
   color: var(--text-2);
 }
-.ex-mark {
+/* Siempre la última columna, haya o no miniatura */
+.item-mark {
+  grid-column: 3;
   text-align: right;
   white-space: nowrap;
 }
+.item-tag--good {
+  color: var(--good);
+}
+.item-group {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--text-1);
+}
+.marker + .item-group {
+  margin-top: 0;
+}
 /* La cifra se ensancha y engorda con el peso: --k va de 0 (nada) a 1 (la marca más alta) */
-.ex-val {
+.item-val {
   display: block;
   font-size: 2.125rem;
   line-height: 1;
@@ -925,18 +939,18 @@ input[type='range']::-moz-range-thumb {
   font-weight: calc(600 + var(--k, 0) * 220);
   font-stretch: calc(72% + var(--k, 0) * 53%);
 }
-.ex-val--empty {
+.item-val--empty {
   color: var(--tick);
 }
 @media (max-width: 999.98px) {
-  .ex-list > .marker {
+  .item-list > .marker {
     display: none;
   }
-  .ex-row {
+  .item-row {
     min-height: 104px;
     background: linear-gradient(100deg, #1a1e21 40%, #2a3035);
   }
-  .ex-val {
+  .item-val {
     font-size: 2.375rem;
   }
 }
@@ -1005,7 +1019,7 @@ input[type='range']::-moz-range-thumb {
   font-size: 0.9375rem;
   color: var(--text-2);
 }
-.detail-trend,
+.detail-section,
 .detail-history {
   padding-top: 18px;
   border-top: 1px solid var(--surface-3);
@@ -1399,6 +1413,20 @@ input.ruler-range {
 }
 .progress-pt--none > :is(.progress-val, .progress-day) {
   display: none;
+}
+.progress-dot::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+}
+.progress:has(.progress-pt:hover) .progress-pt:not(:hover) > :is(.progress-val, .progress-day) {
+  opacity: 0.18;
+}
+.progress .progress-pt:hover {
+  z-index: 1;
+}
+.progress .progress-pt:hover > :is(.progress-val, .progress-day) {
+  display: block;
 }
 
 /* Sitio justo (móvil): todo en una columna y sin el peso bajo cada porcentaje */
@@ -1837,8 +1865,7 @@ input.ruler-range {
   border-radius: var(--r-card);
 }
 
-/* ── 10. TARJETAS, GRÁFICAS Y TABLAS (Hyrox, Carreras, Ritmos) ─ */
-.hyrox-card,
+/* ── 10. TARJETAS, GRÁFICAS Y TABLAS ─────────────────────────── */
 .race-card,
 .chart-card,
 .import-step,
@@ -1846,7 +1873,6 @@ input.ruler-range {
   border-radius: var(--r-card);
   background: var(--surface);
 }
-.hyrox-card,
 .race-card {
   position: relative;
   padding: 1.25rem;
@@ -1860,22 +1886,6 @@ input.ruler-range {
 }
 .card-top > div:first-child {
   min-width: 0;
-}
-.card-date {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.3rem;
-  font-size: 0.875rem;
-  color: var(--text-2);
-}
-.card-date .icon {
-  width: 1em;
-  height: 1em;
-}
-.card-date--good {
-  margin-top: 0.5rem;
-  color: var(--good);
 }
 .pb-badge {
   display: inline-flex;
@@ -1933,10 +1943,6 @@ input.ruler-range {
 }
 .chart-box--tall {
   height: 460px;
-}
-.chart-box--xs {
-  height: 150px;
-  margin-top: 0.35rem;
 }
 .chart-grid {
   display: grid;
@@ -2090,79 +2096,138 @@ input.ruler-range {
 }
 
 /* ── 11. HYROX ─────────────────────────────────────────────── */
-.hyrox-grid,
-.race-grid {
+/* Bajo la cifra grande: ritmo, mejora… */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1.5rem;
+  margin-top: 0.5rem;
+  color: var(--text-1);
+}
+.facts strong {
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.fact--good,
+.fact--good strong {
+  color: var(--good);
+}
+.fact--good .icon {
+  margin-right: 0.2rem;
+}
+
+/* Calles: todas salen a la vez y se paran cuando llega la mejor a la meta (la línea de la derecha) */
+.lanes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  gap: 1rem;
+  gap: 6px;
+  margin-top: 1rem;
+  list-style: none;
 }
-.hyrox-grid > app-empty-state {
-  grid-column: 1 / -1;
+.lane {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr) 8.5rem;
+  align-items: center;
+  gap: 14px;
 }
-.hx-station {
-  margin-bottom: 4px;
+.lane-day {
   font-size: 0.875rem;
-  font-weight: 600;
   color: var(--text-2);
 }
-.hx-name {
-  font-size: 1.25rem;
+.lane-track {
+  position: relative;
+  height: 30px;
+  overflow: hidden;
+  border-right: 3px solid var(--lane-goal, var(--text));
+  border-radius: 8px 0 0 8px;
+  background: var(--lane-track, rgba(241, 243, 244, 0.06));
 }
-.hx-meta {
+.lane-run {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 8px;
+  background: var(--lane, #59636b);
+  transition: width var(--dur-3) var(--ease-out);
+}
+.lane--best .lane-run {
+  border-radius: 8px 0 0 8px;
+  background: var(--lane-best, var(--accent));
+}
+.lane-text {
   display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+.lane-val {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.lane-gap {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--lane-gap, var(--text-2));
+}
+.lane--best .lane-gap {
+  color: inherit;
+}
+.lanes-again {
+  display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  margin: 0.25rem 0 1rem;
-  font-size: 0.875rem;
-  color: var(--text-2);
-}
-.hx-best {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-/* Va dentro de la cifra: no hereda su letra ancha y apretada */
-.best-label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 0.875rem;
-  font-weight: 400;
-  font-stretch: 100%;
-  letter-spacing: 0;
-  line-height: 1.3;
-  color: var(--text-2);
-}
-.time-display {
-  margin-bottom: 0.3rem;
-  font-size: 2.75rem;
-  font-weight: 800;
-  font-stretch: 108%;
-  letter-spacing: -0.035em;
-  line-height: 1;
-}
-.hx-split {
-  margin-bottom: 0.3rem;
+  min-height: 44px;
+  margin-top: 0.35rem;
   font-size: 0.9375rem;
+  color: var(--text-1);
+  text-decoration: none;
+}
+.lanes-again:hover {
+  color: var(--text);
+}
+@container detail (max-width: 640px) {
+  .lane {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+  .lane + .lane {
+    margin-top: 8px;
+  }
+  .lane-track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 22px;
+  }
+  .lane-text {
+    grid-row: 1;
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+}
+/* En la celebración, sobre el lima */
+.party .lanes {
+  gap: 10px;
+  margin: 0 20px;
+}
+.party .lane {
+  --lane: rgba(15, 17, 19, 0.38);
+  --lane-best: var(--bg);
+  --lane-goal: var(--bg);
+  --lane-track: rgba(15, 17, 19, 0.1);
+  --lane-gap: var(--bg);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+}
+.party .lane-day {
+  color: inherit;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-2);
 }
-.run-tests {
-  margin-top: 2.5rem;
+.party .lane-track {
+  grid-row: 2;
+  grid-column: 1 / -1;
 }
-.run-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
-  gap: 1rem;
-  align-items: start;
-}
-.run-card .card-top {
-  margin-bottom: 0.4rem;
-}
-.run-card .hx-meta {
-  margin-bottom: 0;
-}
+
 .run-hint {
   margin: 0.75rem 0 0.25rem;
   font-size: 0.9375rem;
@@ -2176,17 +2241,19 @@ input.ruler-range {
 }
 
 /* Zonas de entrenamiento: muestra de color, barra (VAM) o franja en escala común (Jim Vance) */
-.zone-title {
-  margin-top: 1.25rem;
-  font-size: 0.9375rem;
-  font-weight: 650;
-  color: var(--text-1);
-}
 .zone-title .icon {
   width: 1.1em;
   height: 1.1em;
   margin-right: 0.15rem;
   vertical-align: -0.2em;
+}
+.zone-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 1.5rem 2.5rem;
+}
+.zone-pair > div {
+  min-width: 0;
 }
 .zone-table {
   margin-top: 0.3rem;
@@ -2286,7 +2353,6 @@ input.ruler-range {
 /* Minigráfica de tendencia */
 .spark {
   flex-shrink: 0;
-  margin-bottom: 0.4rem;
   overflow: visible;
 }
 .spark-area {
@@ -2309,6 +2375,11 @@ input.ruler-range {
 }
 
 /* ── 12. CARRERAS ──────────────────────────────────────────── */
+.race-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 1rem;
+}
 .race-card {
   display: block;
   color: inherit;
@@ -2440,7 +2511,7 @@ input.ruler-range {
   justify-content: center;
   padding: 1.375rem;
   border-radius: var(--r-card);
-  background: var(--stage);
+  background: var(--stage-box);
 }
 .hero-label {
   font-size: 0.9375rem;
@@ -2918,11 +2989,25 @@ input.ruler-range {
     --i: 7;
   }
 
+  /* Hyrox: velocidad constante, sin aceleraciones: cada calle a su ritmo hasta que llega la mejor */
+  .lane-run {
+    animation: lane-run 1.8s linear 250ms backwards;
+  }
+  .lane-gap {
+    animation: fade-in var(--dur-3) 2050ms backwards;
+  }
+  .party .lane-run {
+    animation-delay: 700ms;
+  }
+  .party .lane-gap {
+    animation-delay: 2500ms;
+  }
+
   /* Gym: en la primera entrada los discos crecen y la cifra se ensancha hasta su sitio */
-  .ex-list.stagger .plate {
+  .item-list.stagger .plate {
     animation: grow-y 400ms var(--ease-spring) calc(200ms + var(--i, 0) * 50ms) backwards;
   }
-  .ex-list.stagger .ex-val {
+  .item-list.stagger .item-val {
     animation: widen 700ms var(--ease-spring) calc(var(--i, 0) * 50ms) backwards;
   }
   .detail--full {
@@ -3123,6 +3208,11 @@ input.ruler-range {
     transform: scale(3.4);
   }
 }
+@keyframes lane-run {
+  from {
+    transform: translateX(-100%);
+  }
+}
 @keyframes draw {
   from {
     stroke-dashoffset: 1;
@@ -3189,24 +3279,24 @@ input.ruler-range {
   }
 
   /* Gym: filtros en una fila que se desliza y la ficha a pantalla completa */
-  .gym .section-title {
+  .board .section-title {
     font-size: 2.25rem;
   }
-  .gym .filters {
+  .board .filters {
     flex-wrap: nowrap;
     margin: 0 -1rem 0.75rem;
     padding: 2px 1rem;
     overflow-x: auto;
     scrollbar-width: none;
   }
-  #screen-app:has(.gym--detail) :is(.logo, .user-area) {
+  #screen-app:has(.board--detail) :is(.logo, .user-area) {
     display: none;
   }
-  #screen-app:has(.gym--detail) .app-header {
+  #screen-app:has(.board--detail) .app-header {
     padding: 0;
   }
   /* Recorta la entrada lateral de la ficha, que si no ensancha la página un momento */
-  .gym--detail {
+  .board--detail {
     margin: -0.5rem -1rem -1.5rem;
     overflow-x: clip;
   }
@@ -3282,9 +3372,6 @@ input.ruler-range {
   .chart-box--md {
     height: 250px;
   }
-  .chart-box--xs {
-    height: 140px;
-  }
   .compare-bar .form-select {
     flex: 1 1 100%;
   }
@@ -3301,17 +3388,24 @@ input.ruler-range {
     pointer-events: auto;
   }
 }
-/* Móvil muy estrecho: los discos en miniatura dejan su sitio al nombre */
+/* Móvil muy estrecho: los discos y las líneas en miniatura dejan su sitio al nombre */
 @media (max-width: 340px) {
-  .ex-row {
+  .item-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .plate-stack {
+  .plate-stack,
+  .item-row .spark {
     display: none;
+  }
+  .item-mark {
+    grid-column: 2;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lanes-again {
+    display: none;
+  }
   *,
   *::before,
   *::after {

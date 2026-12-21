@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { WeightUnit } from '../../core/models';
-import { fmtDay, fmtDecimal } from '../../domain/format';
-import { ProgressPoint } from '../../domain/progression';
+import { fmtDay, fmtDecimal } from '../domain/format';
+import { ProgressPoint } from '../domain/progression';
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
 /**
  * Evolución de una marca: una línea por el tiempo con la cifra y la fecha en los puntos que
- * caben. Sin ejes: cada punto dice su valor. Usa el color del texto (`currentColor`) o el lima.
+ * caben (el resto, al pasar el puntero o tocarlos). Sin ejes: cada punto dice su valor.
  */
 @Component({
   selector: 'app-progress-line',
@@ -34,8 +33,10 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 })
 export class ProgressLineComponent {
   readonly points = input.required<readonly ProgressPoint[]>();
-  readonly unit = input.required<WeightUnit>();
-  /** De qué es la evolución: «PR de Sentadilla» */
+  readonly format = input<(n: number) => string>(fmtDecimal);
+  /** Unidad para lectores de pantalla (en los puntos va la cifra sola) */
+  readonly unit = input('');
+  /** De qué es la evolución: «Evolución del PR de Sentadilla» */
   readonly label = input('');
 
   /** Hueco arriba para la cifra y abajo para la fecha; a los lados, para media etiqueta */
@@ -46,7 +47,7 @@ export class ProgressLineComponent {
       ...p,
       left: r2(8 + p.x * 84),
       top: r2(72 - p.y * 38),
-      text: fmtDecimal(p.value),
+      text: this.format()(p.value),
       day: years ? `${fmtDay(p.date, false)} ${p.date.slice(2, 4)}` : fmtDay(p.date, false),
     }));
   });
@@ -57,9 +58,11 @@ export class ProgressLineComponent {
   );
   protected readonly summary = computed(
     () =>
-      `Evolución del ${this.label()}: ` +
+      `${this.label()}: ` +
       this.points()
-        .map((p) => `${fmtDecimal(p.value)} ${this.unit()} el ${fmtDay(p.date)}`)
+        .map((p) =>
+          [this.format()(p.value), this.unit(), `el ${fmtDay(p.date)}`].filter(Boolean).join(' '),
+        )
         .join(', '),
   );
 }

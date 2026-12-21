@@ -3,7 +3,7 @@ import { TrainingRepository } from '../../core/data/training-repository';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { NotifyService } from '../../core/services/notify.service';
 import { TrainingStore } from '../../core/state/training-store';
-import { fmtDmy, fmtTime } from '../../domain/format';
+import { fmtDmy, fmtMinSec } from '../../domain/format';
 import { HyroxForm, RunTestForm, formToHyrox, formToRunTest } from '../../domain/forms';
 import { RUN_TEST_INFO, runTestValue } from '../../domain/run-tests';
 
@@ -36,7 +36,7 @@ export class HyroxActions {
       return false;
     }
     const t = res.data;
-    return this.run(`${t.station} · ${fmtTime(t.totalSec)} guardado ✓`, () =>
+    return this.run(`${t.station} · ${fmtMinSec(t.totalSec)} guardado ✓`, () =>
       this.repo.addHyrox(t),
     );
   }
@@ -46,7 +46,7 @@ export class HyroxActions {
     if (!t) return false;
     const ok = await this.confirm.confirm({
       title: 'Eliminar test',
-      message: `¿Eliminar el test de ${t.station} (${fmtTime(t.totalSec)})?`,
+      message: `¿Eliminar el test de ${t.station} (${fmtMinSec(t.totalSec)})?`,
       confirmText: 'Eliminar',
       danger: true,
     });

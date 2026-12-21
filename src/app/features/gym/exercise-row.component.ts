@@ -17,13 +17,13 @@ import { PlateStackComponent } from '../../shared/plates.component';
   template: `@let ex = exercise();
     <button
       type="button"
-      class="ex-row"
+      class="item-row"
       [attr.aria-current]="current() ? 'true' : null"
       (click)="chosen.emit()"
     >
-      <span class="ex-row-text">
-        <span class="ex-name">{{ ex.name }}</span>
-        <span class="ex-sub"
+      <span class="item-text">
+        <span class="item-name">{{ ex.name }}</span>
+        <span class="item-sub"
           ><span class="ex-category">{{ ex.category }}</span>
           @if (lastDate(); as d) {
             <span class="ex-date"> · {{ d | fday }}</span>
@@ -31,13 +31,13 @@ import { PlateStackComponent } from '../../shared/plates.component';
         </span>
       </span>
       <app-plate-stack [plates]="plates()" />
-      <span class="ex-mark">
+      <span class="item-mark">
         @if (best(); as r) {
-          <span class="ex-val" [style.--k]="ratio()">{{ r.value | dec }}</span>
-          <span class="ex-tag">{{ ex.unit }} · {{ r.type }}</span>
+          <span class="item-val" [style.--k]="ratio()">{{ r.value | dec }}</span>
+          <span class="item-tag">{{ ex.unit }} · {{ r.type }}</span>
         } @else {
-          <span class="ex-val ex-val--empty">—</span>
-          <span class="ex-tag">Sin marcas</span>
+          <span class="item-val item-val--empty">—</span>
+          <span class="item-tag">Sin marcas</span>
         }
       </span>
     </button>`,

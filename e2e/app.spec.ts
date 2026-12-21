@@ -9,7 +9,7 @@ test.describe('Sesión y navegación', () => {
 
     // La sesión de demo sobrevive a la recarga y se queda en la misma pantalla
     await page.reload();
-    await expect(page.locator('#hyrox-grid')).toBeVisible();
+    await expect(page.locator('#hyrox-list')).toBeVisible();
 
     await page.getByRole('button', { name: 'Salir' }).click();
     await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible();
