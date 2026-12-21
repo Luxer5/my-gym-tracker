@@ -35,16 +35,16 @@ const EXERCISES: [name: string, category: string][] = [
 // [ejercicio, tipo, peso, fecha, nota]
 const RECORDS: [string, string, string, string, string?][] = [
   ['Sentadilla', '3RM', '125', '2026-09-10'],
-  ['Sentadilla', '1RM', '137.5', '2026-08-30', 'competición interna'],
+  ['Sentadilla', 'PR', '137.5', '2026-08-30', 'competición interna'],
   ['Press banca', 'PR', '100', '2026-09-27', 'con spotter'],
   ['Press banca', '5RM', '80', '2026-09-03'],
-  ['Dominadas lastradas', '1RM', '32.5', '2026-09-22'],
+  ['Dominadas lastradas', 'PR', '32.5', '2026-09-22'],
   ['Dominadas lastradas', '5RM', '20', '2026-09-08'],
   ['Peso muerto', 'PR', '170', '2026-09-28', 'agarre mixto'],
   ['Peso muerto', '3RM', '150', '2026-09-12'],
   ['Peso muerto', '5RM', '140', '2026-08-20'],
   ['Peso muerto', 'PR', '160', '2026-07-05'],
-  ['Press militar', '1RM', '62.5', '2026-09-25'],
+  ['Press militar', 'PR', '62.5', '2026-09-25'],
   ['Press militar', '5RM', '52.5', '2026-09-04'],
   ['Hip thrust', '3RM', '175', '2026-09-16'],
   ['Hip thrust', '5RM', '160', '2026-09-30', 'con banda'],
@@ -202,8 +202,16 @@ test.describe('README · escritorio', () => {
 
     // Nuevo registro a medio rellenar
     await exerciseCard(page, 'Peso muerto').getByRole('button', { name: '+ Registro' }).click();
-    await fillRecord(page, '1RM', '165', '2026-10-07', 'cinturón');
+    await fillRecord(page, '3RM', '155', '2026-10-07', 'cinturón');
     await shot('gym-registro');
+    await page.keyboard.press('Escape');
+
+    // Porcentajes de una marca: se pulsa su casilla
+    await exerciseCard(page, 'Press militar')
+      .getByRole('button', { name: /^5RM .*Calcular porcentajes/ })
+      .click();
+    await page.getByRole('dialog').getByRole('button', { name: '80 %' }).click();
+    await shot('gym-porcentajes');
     await page.keyboard.press('Escape');
 
     // Hyrox con el historial de la estación con más tests

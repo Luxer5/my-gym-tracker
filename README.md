@@ -1,6 +1,6 @@
 # GYM LOG — PR & Hyrox Tracker
 
-Registro privado de entrenamiento: marcas de fuerza (PR, 1RM, 3RM, 5RM) por ejercicio, tests de
+Registro privado de entrenamiento: marcas de fuerza (PR, 3RM, 5RM) por ejercicio, tests de
 las estaciones de Hyrox y tus carreras HYROX oficiales con todos sus tramos y gráficas. Cada usuario
 entra con su cuenta de Google y solo ve sus datos.
 
@@ -12,7 +12,8 @@ entra con su cuenta de Google y solo ve sus datos.
 ## Qué hace
 
 - **Gym**: ejercicios por categoría (Piernas, Empuje, Jalón…) en kg o lb. Cada tarjeta muestra el
-  mejor PR, 1RM, 3RM y 5RM, la fecha del último registro y el historial con notas. Filtro por
+  mejor PR, 3RM y 5RM, la fecha del último registro y el historial con notas. Al pulsar una
+  marca se calculan sus porcentajes (60 %, 65 %… o el que se escriba) en kilos. Filtro por
   categoría y resumen (ejercicios, PRs, RMs).
 - **Hyrox**: tests por estación (SkiErg, RowErg, Sled Push/Pull, Farmer's Carry, Wall Balls…). Se
   agrupan por estación y distancia/peso; cada grupo muestra la mejor marca, la mejora desde el
@@ -57,9 +58,16 @@ registro y el historial desplegable. Las categorías filtran la lista.
 
 ![Gym filtrado por categoría](docs/screenshots/gym-filtro.png)
 
-El registro se apunta eligiendo el tipo (PR, 1RM, 3RM o 5RM), el peso, la fecha y una nota:
+El registro se apunta eligiendo el tipo (PR, 3RM o 5RM), el peso, la fecha y una nota. No hay 1RM
+porque es lo mismo que el PR: los que se guardaron así se ven como PR.
 
 ![Nuevo registro](docs/screenshots/gym-registro.png)
+
+Al pulsar una marca (PR, 3RM o 5RM) se abren sus porcentajes: los habituales, del 60 al 95 %,
+cada uno con su peso, y un campo para escribir cualquier otro de 1 a 200 (admite decimales). El
+cálculo es sobre la mejor marca de ese tipo y en la unidad del ejercicio; no se guarda nada.
+
+![Porcentajes de una marca](docs/screenshots/gym-porcentajes.png)
 
 ### Hyrox
 
@@ -180,6 +188,7 @@ src/
     ├── app.ts · app.config.ts · app.routes.ts
     ├── domain/            lógica pura (sin Angular), cada fichero con su spec
     │   ├── records.ts     mejores marcas PR/RM, resumen y filtros de Gym
+    │   ├── percentages.ts porcentajes de una marca: valores habituales y peso que corresponde
     │   ├── hyrox.ts       estaciones, agrupación por estación + parámetro, mejoras
     │   ├── run-tests.ts   tests de carrera (VAM, Jim Vance 30'): zonas de ritmo y FC, progreso
     │   ├── race.ts        carreras: tramos, reparto, ritmo, conclusiones, comparaciones, PB
@@ -201,7 +210,7 @@ src/
     └── features/
         ├── login/         acceso con Google
         ├── shell/         cabecera, pestañas y pantalla activa
-        ├── gym/           pantalla, tarjeta de ejercicio, formularios y GymActions
+        ├── gym/           pantalla, tarjeta de ejercicio, formularios, porcentajes y GymActions
         ├── hyrox/         pantalla, tarjetas de estación y de test de carrera, gráficas y colores
         │                  de zonas, formularios y HyroxActions
         ├── carreras/      listado, importación, ficha, configuración de gráficas y RaceActions
@@ -227,7 +236,7 @@ plugins propios (`shared/chart-plugins.ts`), sin dependencias nuevas.
 
 ```
 users/{uid}/exercises/{id}              { name, category, unit: 'kg'|'lb', createdAt }
-users/{uid}/exercises/{id}/records/{id} { type: 'PR'|'1RM'|'3RM'|'5RM', value, date, note }
+users/{uid}/exercises/{id}/records/{id} { type: 'PR'|'3RM'|'5RM' ('1RM' antiguo = PR), value, date, note }
 users/{uid}/hyrox/{id}                  { station, param: número|null, totalSec, date, note }
 users/{uid}/runTests/{id}               { kind: 'vam'|'vance30', distanceM, paceSec, lthr, powerW
                                           (número|null según el test), date, note }

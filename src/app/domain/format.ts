@@ -97,6 +97,10 @@ export const parseDuration = (text: string | null | undefined): number | undefin
   return Math.round(total);
 };
 
+/** Cifra con dos decimales como mucho y coma: 74.75 → «74,75», 92 → «92» */
+export const fmtDecimal = (n: number): string =>
+  String(Math.round(n * 100) / 100).replace('.', ',');
+
 /** 1 test / 3 tests */
 export const plural = (n: number, word: string, suffix = 's'): string =>
   `${n} ${word}${n === 1 ? '' : suffix}`;

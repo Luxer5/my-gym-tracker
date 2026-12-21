@@ -517,7 +517,9 @@ main {
   padding: 0.6rem 0.8rem;
   border: 1px solid transparent;
 }
+/* El PR ocupa la primera fila; el 3RM y el 5RM, la segunda */
 .rm-box.is-pr {
+  grid-column: 1 / -1;
   border-color: var(--yellow);
   background: rgba(232, 200, 64, 0.08);
 }
@@ -562,6 +564,10 @@ main {
   font-size: 0.62rem;
   color: var(--muted);
   margin-top: 2px;
+}
+.rm-val,
+.rm-date {
+  display: block;
 }
 
 /* ── 8. HISTORIAL DESPLEGABLE ──────────────────────────────── */
@@ -802,7 +808,7 @@ main {
 
 .rec-type-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
 }
 .rec-type-btn {
@@ -1921,6 +1927,91 @@ main {
   border-bottom-color: var(--line);
 }
 
+/* Casilla con marca: se pulsa para ver sus porcentajes (lo avisa el % de la esquina) */
+.rm-box--btn {
+  position: relative;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.rm-pct {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.7rem;
+  width: 15px;
+  height: 15px;
+  color: var(--text-2);
+}
+.rm-box--btn.is-pr .rm-pct {
+  color: var(--accent);
+}
+@media (hover: hover) {
+  .rm-box--btn:hover {
+    border-color: var(--accent);
+  }
+}
+
+/* Porcentajes de una marca: los habituales con su peso y, debajo, el que se escriba */
+.pct-grid {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 1.25rem;
+}
+.pct-grid:focus {
+  outline: none;
+}
+.pct-grid .rec-type-label,
+.pct-grid .rec-type-sub {
+  white-space: nowrap;
+}
+.pct-grid .rec-type-sub {
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.pct-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.pace-input.pct-input {
+  width: 7rem;
+  padding-inline: 0.25rem;
+  text-align: center;
+}
+.pct-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  text-align: right;
+}
+/* En el móvil encoge con la pantalla: «117,88 kg» cabe en una línea junto al campo */
+.pct-weight {
+  font-family: var(--font-head);
+  font-size: clamp(1.5rem, 8vw, 2.75rem);
+  font-weight: 800;
+  white-space: nowrap;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.pct-weight--empty {
+  color: var(--line-strong);
+}
+.pct-base {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+/* La línea del aviso ya separa el botón */
+.pct-row ~ .modal-actions {
+  margin-top: 0.5rem;
+}
+
 /* Tests de carrera (Hyrox): VAM y Jim Vance con sus zonas */
 .run-tests {
   margin-top: 2.5rem;
@@ -2242,6 +2333,7 @@ body::before {
 .btn,
 .filter-chip,
 .history-toggle,
+.rm-box--btn,
 .rec-type-btn {
   transition:
     background-color var(--dur-2) var(--ease-out),
@@ -2254,6 +2346,7 @@ body::before {
 .filter-chip:active,
 .tab-btn:active,
 .history-toggle:active,
+.rm-box--btn:active,
 .rec-type-btn:active {
   transform: scale(0.97);
 }
@@ -2951,8 +3044,24 @@ main > :not(router-outlet) {
   .time-display {
     font-size: 2rem;
   }
-  .rec-type-grid {
+  .pct-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  /* Porcentaje y peso en la misma línea (uno sobre otro si no caben) */
+  .pct-grid .rec-type-btn {
+    flex-flow: row wrap;
+    align-content: center;
+    justify-content: center;
+    column-gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.5rem 0.25rem;
+  }
+  .pct-grid .rec-type-sub {
+    margin-top: 0;
+  }
+  .pace-input.pct-input {
+    width: 5.5rem;
+    font-size: 1.75rem;
   }
   .user-name {
     display: none;

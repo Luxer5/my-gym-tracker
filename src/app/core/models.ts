@@ -34,8 +34,11 @@ export type ExerciseCategory = (typeof EXERCISE_CATEGORIES)[number];
 export const WEIGHT_UNITS = ['kg', 'lb'] as const;
 export type WeightUnit = (typeof WEIGHT_UNITS)[number];
 
-/** PR = peso máximo a 1 rep; nRM = peso máximo a n repeticiones */
-export const RECORD_TYPES = ['PR', '1RM', '3RM', '5RM'] as const;
+/**
+ * PR = peso máximo a 1 rep; nRM = peso máximo a n repeticiones. No hay 1RM: es lo mismo que el PR
+ * (los registros antiguos guardados como «1RM» se leen como PR en core/data/normalize.ts)
+ */
+export const RECORD_TYPES = ['PR', '3RM', '5RM'] as const;
 export type RecordType = (typeof RECORD_TYPES)[number];
 
 export interface Exercise {

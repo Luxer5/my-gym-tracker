@@ -3,10 +3,11 @@ import { TODAY_DMY, confirmDialog, exerciseCard, expect, test } from './fixtures
 test.describe('Gym', () => {
   test('resumen y tarjetas de los datos de demo', async ({ app: page }) => {
     await expect(page).toHaveTitle('Gym · GYM LOG');
-    await expect(page.locator('#gym-summary .summary-val')).toHaveText(['3', '2', '3']);
+    await expect(page.locator('#gym-summary .summary-val')).toHaveText(['3', '3', '2']);
     await expect(page.locator('app-exercise-card')).toHaveCount(3);
     const squat = exerciseCard(page, 'Sentadilla');
     await expect(squat.locator('.rm-box.is-pr .rm-val')).toHaveText('140kg');
+    await expect(squat.locator('.rm-tag')).toHaveText([/^\s*PR/, /^\s*3RM/, /^\s*5RM/]);
   });
 
   test('alta de ejercicio, registro, historial y borrado', async ({ app: page }) => {
@@ -28,15 +29,15 @@ test.describe('Gym', () => {
     await rec.getByRole('button', { name: 'Guardar registro' }).click();
     await expect(rec).toBeHidden();
 
-    await expect(card.locator('.rm-box').nth(2).locator('.rm-val')).toHaveText('160kg');
+    await expect(card.locator('.rm-box').nth(1).locator('.rm-val')).toHaveText('160kg');
     await expect(card.locator('.card-date')).toHaveText(`Último registro: ${TODAY_DMY}`);
-    await expect(page.locator('#gym-summary .summary-val')).toHaveText(['4', '2', '4']);
+    await expect(page.locator('#gym-summary .summary-val')).toHaveText(['4', '3', '3']);
 
     await card.getByRole('button', { name: /Historial \(1\)/ }).click();
     await expect(card.locator('.history-entry')).toContainText('con straps');
     await card.getByRole('button', { name: /Eliminar registro 3RM/ }).click();
     await confirmDialog(page, 'Eliminar');
-    await expect(card.locator('.rm-box').nth(2).locator('.rm-val')).toHaveText('—');
+    await expect(card.locator('.rm-box').nth(1).locator('.rm-val')).toHaveText('—');
 
     await card.getByRole('button', { name: 'Eliminar Peso muerto' }).click();
     await confirmDialog(page, 'Eliminar');
@@ -56,7 +57,23 @@ test.describe('Gym', () => {
     await expect(bench).toHaveCount(0);
     const card = exerciseCard(page, 'Press banca inclinado');
     await expect(card.locator('.ex-category')).toHaveText('Empuje');
-    await expect(page.locator('#gym-summary .summary-val')).toHaveText(['3', '2', '3']);
+    await expect(page.locator('#gym-summary .summary-val')).toHaveText(['3', '3', '2']);
+  });
+
+  test('porcentajes de una marca: los habituales y uno escrito', async ({ app: page }) => {
+    const squat = exerciseCard(page, 'Sentadilla');
+    await squat.getByRole('button', { name: /^5RM .*Calcular porcentajes/ }).click();
+    const dlg = page.getByRole('dialog', { name: 'Porcentajes del 5RM' });
+    await expect(dlg.locator('#pct-result')).toContainText('92 kg');
+    await dlg.getByRole('button', { name: '60 %' }).click();
+    await expect(dlg.locator('#pct-result')).toContainText('69 kg');
+    await expect(dlg.locator('#pct-result')).toContainText('60 % de 115 kg');
+    await dlg.getByLabel('Otro porcentaje').fill('82,5');
+    await expect(dlg.locator('#pct-result')).toContainText('94,88 kg');
+    await dlg.getByLabel('Otro porcentaje').fill('500');
+    await expect(dlg.locator('#pct-error')).toHaveText('El porcentaje va de 1 a 200.');
+    await page.keyboard.press('Escape');
+    await expect(dlg).toBeHidden();
   });
 
   test('los datos que faltan se avisan sin cerrar la ventana', async ({ app: page }) => {

@@ -1,8 +1,10 @@
+import { TestBed } from '@angular/core/testing';
 import {
   AppCtx,
   TODAY,
   clickButton,
   openRoute,
+  rowText,
   settle,
   setupApp,
   summaryOf,
@@ -24,7 +26,7 @@ describe('GymComponent', () => {
   const card = (name: string) => cards().find((c) => textOf(c.querySelector('.ex-name')) === name)!;
 
   it('shows the summary and one card per exercise', () => {
-    expect(summaryOf(el, '#gym-summary')).toEqual(['3 Ejercicios', '2 PRs', '3 RMs']);
+    expect(summaryOf(el, '#gym-summary')).toEqual(['3 Ejercicios', '3 PRs', '2 RMs']);
     expect(cards().map((c) => textOf(c.querySelector('.ex-name')))).toEqual([
       'Sentadilla',
       'Press banca',
@@ -36,7 +38,7 @@ describe('GymComponent', () => {
     const boxes = [...card('Sentadilla').querySelectorAll('.rm-box')].map((b) =>
       textOf(b.querySelector('.rm-val')),
     );
-    expect(boxes).toEqual(['140kg', '—', '—', '115kg']);
+    expect(boxes).toEqual(['140kg', '—', '115kg']);
     expect(textOf(card('Sentadilla').querySelector('.card-date'))).toBe(
       'Último registro: 20/09/2026',
     );
@@ -59,11 +61,11 @@ describe('GymComponent', () => {
   it('the history stays open when a new record arrives', async () => {
     clickButton(card('Sentadilla'), 'Historial');
     expect(card('Sentadilla').querySelectorAll('.history-entry')).toHaveLength(3);
-    await ctx.repo.addRecord('e1', { type: '1RM', value: 135, date: TODAY, note: '' });
+    await ctx.repo.addRecord('e1', { type: '3RM', value: 125, date: TODAY, note: '' });
     await settle();
     // Antes, cada cambio repintaba la lista entera y cerraba el historial
     expect(card('Sentadilla').querySelectorAll('.history-entry')).toHaveLength(4);
-    expect(textOf(card('Sentadilla').querySelector('.history-entry'))).toContain('1RM135 kg');
+    expect(textOf(card('Sentadilla').querySelector('.history-entry'))).toContain('3RM125 kg');
   });
 
   it('adds an exercise from the form', async () => {
@@ -95,7 +97,7 @@ describe('GymComponent', () => {
     expect(doc.querySelector('#exercise-form')).toBeNull();
     expect(card('Sentadilla')).toBeUndefined();
     const vals = [...card('Sentadilla trasera').querySelectorAll('.rm-val')].map((v) => textOf(v));
-    expect(vals).toEqual(['140kg', '—', '—', '115kg']);
+    expect(vals).toEqual(['140kg', '—', '115kg']);
   });
 
   it('adds a record from the card', async () => {
@@ -108,7 +110,73 @@ describe('GymComponent', () => {
     await settle();
     expect(doc.querySelector('#record-form')).toBeNull();
     const vals = [...card('Dominadas lastradas').querySelectorAll('.rm-val')].map((v) => textOf(v));
-    expect(vals).toEqual(['—', '—', '—', '20kg']);
+    expect(vals).toEqual(['—', '—', '20kg']);
+  });
+
+  describe('percentages of a record', () => {
+    const open = (name: string, box: string) => {
+      const btn = [...card(name).querySelectorAll<HTMLButtonElement>('button.rm-box')].find((b) =>
+        textOf(b).startsWith(box),
+      )!;
+      btn.click();
+      TestBed.tick();
+      return el.ownerDocument.querySelector<HTMLElement>('app-percent-calc')!;
+    };
+    const result = (dlg: HTMLElement) => rowText(dlg.querySelector('#pct-result'));
+
+    it('only the boxes with a record can be pressed', () => {
+      const vals = [...card('Sentadilla').querySelectorAll('button.rm-box .rm-val')];
+      expect(vals.map((v) => textOf(v))).toEqual(['140kg', '115kg']);
+    });
+
+    it('shows the weight of each usual percentage of that record', () => {
+      const dlg = open('Sentadilla', '5RM');
+      expect(textOf(dlg.querySelector('.modal-title'))).toBe('Porcentajes del 5RM');
+      expect(textOf(dlg.querySelector('.modal-subtitle'))).toBe('Sentadilla');
+      expect([...dlg.querySelectorAll('.rec-type-btn')].map((b) => rowText(b))).toEqual([
+        '60 % 69 kg',
+        '65 % 74,75 kg',
+        '70 % 80,5 kg',
+        '75 % 86,25 kg',
+        '80 % 92 kg',
+        '85 % 97,75 kg',
+        '90 % 103,5 kg',
+        '95 % 109,25 kg',
+      ]);
+      expect(result(dlg)).toBe('92 kg 80 % de 115 kg');
+    });
+
+    it('choosing a percentage or typing another one updates the weight', () => {
+      const dlg = open('Sentadilla', 'PR');
+      const active = () => [...dlg.querySelectorAll('.rec-type-btn.active')].map((b) => rowText(b));
+      clickButton(dlg, '65 %');
+      expect(result(dlg)).toBe('91 kg 65 % de 140 kg');
+      expect(dlg.querySelector<HTMLInputElement>('#pct-value')!.value).toBe('65');
+      expect(active()).toEqual(['65 % 91 kg']);
+
+      type(dlg, '#pct-value', '82,5');
+      expect(result(dlg)).toBe('115,5 kg 82,5 % de 140 kg');
+      expect(active()).toEqual([]);
+
+      type(dlg, '#pct-value', '300');
+      expect(result(dlg)).toBe('—');
+      expect(textOf(dlg.querySelector('#pct-error'))).toBe('El porcentaje va de 1 a 200.');
+
+      type(dlg, '#pct-value', '');
+      expect(result(dlg)).toBe('—');
+      expect(textOf(dlg.querySelector('#pct-error'))).toBe('');
+    });
+
+    it('closes with its button, and by itself if the exercise is deleted', async () => {
+      const doc = el.ownerDocument;
+      clickButton(open('Sentadilla', '5RM'), 'Cerrar');
+      expect(doc.querySelector('app-percent-calc')).toBeNull();
+
+      expect(open('Sentadilla', '5RM')).not.toBeNull();
+      await ctx.repo.deleteExercise('e1');
+      await settle();
+      expect(doc.querySelector('app-percent-calc')).toBeNull();
+    });
   });
 
   it('user text is shown as text, never as HTML', async () => {

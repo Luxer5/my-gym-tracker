@@ -26,6 +26,7 @@ import {
   paceParts,
   paceToKmh,
 } from './paces';
+import { PERCENT_MAX, PERCENT_MIN } from './percentages';
 
 /** Resultado de validar un formulario: los datos listos para guardar o el mensaje de error */
 export type FormResult<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -103,6 +104,19 @@ export function formToRecord(f: RecordForm, now: Date = new Date()): FormResult<
     ok: true,
     data: { type: f.type, value, date: f.date || todayIso(now), note: f.note.trim() },
   };
+}
+
+// ── Porcentaje de una marca ──
+
+/** Porcentaje escrito (admite coma decimal y el signo %); null si el campo está vacío */
+export function readPercent(text: string): FormResult<number | null> {
+  const t = text.replace('%', '').trim();
+  if (!t) return { ok: true, data: null };
+  const percent = num(t);
+  if (percent === undefined) return fail('El porcentaje no es válido.');
+  if (percent < PERCENT_MIN || percent > PERCENT_MAX)
+    return fail(`El porcentaje va de ${PERCENT_MIN} a ${PERCENT_MAX}.`);
+  return { ok: true, data: percent };
 }
 
 // ── Test Hyrox ──

@@ -1,11 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RecordType } from '../../core/models';
 import { TrainingStore } from '../../core/state/training-store';
-import { ALL, categoryFilters, filterByCategory, gymSummary } from '../../domain/records';
+import {
+  ALL,
+  bestOfType,
+  categoryFilters,
+  filterByCategory,
+  gymSummary,
+} from '../../domain/records';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { SkeletonComponent } from '../../shared/skeleton.component';
 import { SummaryBarComponent, SummaryItem } from '../../shared/summary-bar.component';
 import { ExerciseCardComponent } from './exercise-card.component';
 import { ExerciseFormComponent } from './exercise-form.component';
+import { PercentCalcComponent } from './percent-calc.component';
 import { RecordFormComponent } from './record-form.component';
 
 /** Pantalla Gym: resumen, filtro por categoría y una tarjeta por ejercicio con sus PRs y RMs */
@@ -18,6 +26,7 @@ import { RecordFormComponent } from './record-form.component';
     ExerciseCardComponent,
     ExerciseFormComponent,
     RecordFormComponent,
+    PercentCalcComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gym.component.html',
@@ -57,6 +66,15 @@ export class GymComponent {
     return id ? (this.store.exercise(id) ?? null) : null;
   });
 
+  /** Marca cuyos porcentajes se están viendo: la mejor de ese tipo; si se borra, se cierra */
+  protected readonly percentTarget = signal<{ exerciseId: string; type: RecordType } | null>(null);
+  protected readonly percentFor = computed(() => {
+    const target = this.percentTarget();
+    const exercise = target && this.store.exercise(target.exerciseId);
+    const record = exercise && bestOfType(exercise.records, target.type);
+    return record ? { exercise, record } : null;
+  });
+
   protected setFilter(cat: string): void {
     this.chosenFilter.set(cat);
   }
@@ -67,5 +85,9 @@ export class GymComponent {
 
   protected closeRecord(): void {
     this.recordForId.set(null);
+  }
+
+  protected openPercentages(exerciseId: string, type: RecordType): void {
+    this.percentTarget.set({ exerciseId, type });
   }
 }

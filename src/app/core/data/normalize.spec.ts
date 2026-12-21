@@ -65,6 +65,12 @@ describe('normalize', () => {
     });
   });
 
+  it('records saved as 1RM (a type that no longer exists) are read as PR, with their data', () => {
+    const saved = { id: 'r', value: 137.5, date: '2026-08-30', note: 'competición interna' };
+    expect(toRecord({ ...saved, type: '1RM' })).toEqual({ ...saved, type: 'PR' });
+    expect(toRecord({ ...saved, type: '3RM' }).type).toBe('3RM');
+  });
+
   it('run tests: unknown kind → VAM; missing or wrong numbers → null', () => {
     expect(toRunTest({ id: 't', kind: 'vance30', paceSec: 347, lthr: '181' })).toEqual({
       id: 't',

@@ -1,0 +1,64 @@
+@let ex = exercise();
+@let r = record();
+<app-modal title="Porcentajes" [accent]="'del ' + meta[r.type].label" (closed)="closed.emit()">
+  <div id="percent-calc">
+    <p class="modal-subtitle">{{ ex.name }}</p>
+
+    <!-- El foco entra en el grupo y no en el campo: en el móvil el teclado taparía los botones -->
+    <div
+      class="rec-type-grid pct-grid"
+      role="group"
+      aria-label="Porcentajes habituales"
+      tabindex="-1"
+      appAutofocus
+    >
+      @for (p of presets(); track p.percent) {
+        <button
+          type="button"
+          class="rec-type-btn"
+          [class.active]="p.percent === percent()"
+          [attr.aria-pressed]="p.percent === percent()"
+          (click)="choose(p.percent)"
+        >
+          <span class="rec-type-label">{{ p.percent }} %</span>
+          <span class="rec-type-sub">{{ p.weight }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="pct-row">
+      <div>
+        <label class="form-label" for="pct-value">Otro porcentaje</label>
+        <div class="pace-entry">
+          <input
+            class="form-input pace-input pct-input"
+            id="pct-value"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            maxlength="6"
+            placeholder="80"
+            aria-describedby="pct-error"
+            [attr.aria-invalid]="error() ? 'true' : null"
+            [value]="text()"
+            (input)="text.set(val($event))"
+          />
+          <span class="pace-unit">%</span>
+        </div>
+      </div>
+      <div class="pct-result" id="pct-result" role="status">
+        @if (percent(); as p) {
+          <span class="pct-weight">{{ weight(p) }}</span>
+          <span class="pct-base">{{ fmt(p) }} % de {{ fmt(r.value) }} {{ ex.unit }}</span>
+        } @else {
+          <span class="pct-weight pct-weight--empty">—</span>
+        }
+      </div>
+    </div>
+    <p class="pace-error" id="pct-error" role="status">{{ error() }}</p>
+
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cerrar</button>
+    </div>
+  </div>
+</app-modal>

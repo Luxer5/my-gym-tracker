@@ -19,6 +19,7 @@ import {
   formToFavoritePace,
   paceToForm,
   readPace,
+  readPercent,
 } from './forms';
 
 const NOW = new Date(2026, 9, 7, 10, 0);
@@ -86,6 +87,26 @@ describe('forms', () => {
 
     it('emptyRecordForm starts as a PR dated today', () => {
       expect(emptyRecordForm(NOW)).toEqual({ type: 'PR', value: '', date: '2026-10-07', note: '' });
+    });
+  });
+
+  describe('readPercent', () => {
+    it('accepts decimals with a comma and the % sign', () => {
+      expect(readPercent('80')).toEqual({ ok: true, data: 80 });
+      expect(readPercent('82,5')).toEqual({ ok: true, data: 82.5 });
+      expect(readPercent(' 65 % ')).toEqual({ ok: true, data: 65 });
+      expect(readPercent('105')).toEqual({ ok: true, data: 105 });
+    });
+
+    it('an empty field is not an error', () => {
+      expect(readPercent('')).toEqual({ ok: true, data: null });
+      expect(readPercent('  ')).toEqual({ ok: true, data: null });
+    });
+
+    it('rejects junk and values out of range', () => {
+      expect(readPercent('abc')).toEqual({ ok: false, error: 'El porcentaje no es válido.' });
+      for (const bad of ['0', '-10', '201', '800'])
+        expect(readPercent(bad)).toEqual({ ok: false, error: 'El porcentaje va de 1 a 200.' });
     });
   });
 

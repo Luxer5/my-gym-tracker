@@ -1,4 +1,5 @@
 import {
+  fmtDecimal,
   fmtDelta,
   fmtDmy,
   fmtDmyShort,
@@ -99,6 +100,13 @@ describe('format', () => {
   it('parseDuration rejects anything else', () => {
     for (const bad of ['', '4', '4:7', '4:75', '1:75:00', 'abc', '12:34:56:78', null])
       expect(parseDuration(bad)).toBeUndefined();
+  });
+
+  it('fmtDecimal uses a comma and two decimals at most', () => {
+    expect(fmtDecimal(92)).toBe('92');
+    expect(fmtDecimal(74.75)).toBe('74,75');
+    expect(fmtDecimal(82.5)).toBe('82,5');
+    expect(fmtDecimal(45.787)).toBe('45,79');
   });
 
   it('plural', () => {

@@ -48,10 +48,10 @@ describe('records', () => {
     ).toBe('a');
   });
 
-  it('recordBoxes returns the four types in order, PR highlighted', () => {
+  it('recordBoxes returns the three types in order, PR highlighted', () => {
     const boxes = recordBoxes(records);
-    expect(boxes.map((b) => b.type)).toEqual(['PR', '1RM', '3RM', '5RM']);
-    expect(boxes.map((b) => b.best?.value ?? null)).toEqual([110, null, null, 85]);
+    expect(boxes.map((b) => b.type)).toEqual(['PR', '3RM', '5RM']);
+    expect(boxes.map((b) => b.best?.value ?? null)).toEqual([110, null, 85]);
     expect(boxes.filter((b) => b.isPR).map((b) => b.type)).toEqual(['PR']);
   });
 

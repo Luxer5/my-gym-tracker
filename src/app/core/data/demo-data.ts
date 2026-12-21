@@ -82,7 +82,7 @@ export const demoData = (): DemoData => ({
     ],
     e2: [
       { id: 'r4', type: '3RM', value: 85, date: '2026-08-28', note: 'pausa en el pecho' },
-      { id: 'r5', type: '1RM', value: 95, date: '2026-07-10', note: '' },
+      { id: 'r5', type: 'PR', value: 95, date: '2026-07-10', note: '' },
     ],
     e3: [],
   },

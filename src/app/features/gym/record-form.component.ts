@@ -6,7 +6,7 @@ import { AutofocusDirective } from '../../shared/autofocus.directive';
 import { ModalComponent } from '../../shared/modal.component';
 import { GymActions } from './gym-actions.service';
 
-/** Ventana de nuevo registro (PR / 1RM / 3RM / 5RM) de un ejercicio */
+/** Ventana de nuevo registro (PR / 3RM / 5RM) de un ejercicio */
 @Component({
   selector: 'app-record-form',
   imports: [ModalComponent, AutofocusDirective],

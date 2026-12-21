@@ -29,6 +29,7 @@ export const toExercise = (d: Raw): Exercise => ({
   createdAt: str(d['createdAt']),
 });
 
+/** Un tipo que ya no existe cuenta como PR: así se conservan los «1RM» guardados antes de quitarlo */
 export const toRecord = (d: Raw): LiftRecord => ({
   id: d.id,
   type: (RECORD_TYPES as readonly string[]).includes(str(d['type']))

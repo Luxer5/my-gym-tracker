@@ -3,7 +3,6 @@ import { ExerciseWithRecords, LiftRecord, RECORD_TYPES, RecordType } from '../co
 /** Etiquetas de cada tipo de registro (formulario y tarjeta) */
 export const RECORD_META: Record<RecordType, { label: string; sub: string; formSub: string }> = {
   PR: { label: 'PR', sub: '1 rep máx.', formSub: 'Peso máximo · 1 rep' },
-  '1RM': { label: '1RM', sub: '1 rep', formSub: '1 repetición' },
   '3RM': { label: '3RM', sub: '3 reps', formSub: '3 repeticiones' },
   '5RM': { label: '5RM', sub: '5 reps', formSub: '5 repeticiones' },
 };
@@ -23,7 +22,7 @@ export interface RecordBox {
   isPR: boolean;
 }
 
-/** Las cuatro casillas de la tarjeta de un ejercicio: el mejor registro de cada tipo */
+/** Las tres casillas de la tarjeta de un ejercicio: el mejor registro de cada tipo */
 export const recordBoxes = (records: readonly LiftRecord[]): RecordBox[] =>
   RECORD_TYPES.map((type) => ({
     type,

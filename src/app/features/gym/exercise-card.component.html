@@ -31,22 +31,39 @@
 
   <div class="rm-grid">
     @for (b of boxes(); track b.type) {
-      <div class="rm-box" [class.is-pr]="b.isPR">
-        <div class="rm-tag">
-          @if (b.isPR) {
-            <svg appIcon="crown"></svg>
-          }
-          {{ b.label }} <span class="rm-sub">{{ b.sub }}</span>
+      @if (b.best; as r) {
+        <button
+          type="button"
+          class="rm-box rm-box--btn"
+          [class.is-pr]="b.isPR"
+          title="Calcular porcentajes"
+          aria-haspopup="dialog"
+          (click)="percentages.emit(b.type)"
+        >
+          <span class="rm-tag">
+            @if (b.isPR) {
+              <svg appIcon="crown"></svg>
+            }
+            {{ b.label }} <span class="rm-sub">{{ b.sub }}</span>
+          </span>
+          <span class="rm-val"
+            >{{ r.value }}<span class="rm-unit">{{ ex.unit }}</span></span
+          >
+          <span class="rm-date">{{ r.date | fdmy }}</span>
+          <span class="visually-hidden">Calcular porcentajes</span>
+          <svg class="rm-pct" appIcon="percent"></svg>
+        </button>
+      } @else {
+        <div class="rm-box" [class.is-pr]="b.isPR">
+          <span class="rm-tag">
+            @if (b.isPR) {
+              <svg appIcon="crown"></svg>
+            }
+            {{ b.label }} <span class="rm-sub">{{ b.sub }}</span>
+          </span>
+          <span class="rm-val rm-val--empty">—</span>
         </div>
-        @if (b.best; as r) {
-          <div class="rm-val">
-            {{ r.value }}<span class="rm-unit">{{ ex.unit }}</span>
-          </div>
-          <div class="rm-date">{{ r.date | fdmy }}</div>
-        } @else {
-          <div class="rm-val rm-val--empty">—</div>
-        }
-      </div>
+      }
     }
   </div>
 
