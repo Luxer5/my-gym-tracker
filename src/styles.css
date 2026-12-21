@@ -155,7 +155,6 @@ ul {
 .block-val,
 .slider-value,
 .pace-input,
-.fav-main,
 .item-val,
 .station-val,
 .data-table .num {
@@ -399,14 +398,6 @@ main > :not(router-outlet) {
 }
 .back-link:hover {
   color: var(--text);
-}
-.block-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  margin-bottom: 1rem;
 }
 .block-title {
   font-size: 1.5rem;
@@ -2912,6 +2903,7 @@ input.replay-range::-moz-range-thumb {
 .bookmarklet-install summary {
   display: flex;
   align-items: center;
+  gap: 0.4rem;
   min-height: 44px;
   font-weight: 650;
   cursor: pointer;
@@ -3092,76 +3084,114 @@ input.replay-range::-moz-range-thumb {
 }
 
 /* ── 13. RITMOS ────────────────────────────────────────────── */
-.pace-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 1.5rem;
-  align-items: start;
+/* Como Gym y Hyrox: a la izquierda los favoritos y al lado la calculadora. En el móvil, primero la
+   calculadora */
+.paces {
+  grid-template-rows: auto 1fr;
 }
-.pace-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: end;
-  gap: 0.75rem 1.25rem;
-}
-.pace-entry {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-/* Cifras grandes y sin las flechas de los campos numéricos */
-.pace-input {
-  min-height: 64px;
-  padding: 0.4rem 0.75rem;
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  appearance: textfield;
-}
-.pace-input::-webkit-outer-spin-button,
-.pace-input::-webkit-inner-spin-button {
-  appearance: none;
-  margin: 0;
-}
-.pace-input--kmh {
-  flex: 1;
+.paces > * {
   min-width: 0;
 }
-.pace-input--part {
-  width: 4.5rem;
-  padding-inline: 0.25rem;
-  text-align: center;
+.paces .section-head {
+  margin-bottom: 0;
 }
-.pace-colon {
-  font-size: 2rem;
-  font-weight: 800;
-  color: var(--text-2);
+@media (min-width: 1000px) {
+  .paces > .pace-detail {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .paces > .pace-favs {
+    grid-column: 1;
+  }
+}
+/* Dos cifras enormes que se escriben: cada una en su caja, con la unidad arriba */
+.pace-fields {
+  display: grid;
+  gap: 8px;
+}
+.pace-field {
+  padding: 14px 18px 10px;
+  border: 1px solid var(--control);
+  border-radius: 24px;
+  background: rgba(15, 17, 19, 0.72);
+  font-size: clamp(4rem, 21cqi, 5rem);
+}
+.pace-field:focus-within {
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
+}
+.pace-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9375rem;
+}
+.pace-label {
+  font-weight: 650;
 }
 .pace-unit {
-  font-weight: 600;
   color: var(--text-2);
-  white-space: nowrap;
 }
-/* Flechas de ida y vuelta entre los dos campos, centradas con ellos */
+.pace-input,
+.pace-colon {
+  font-size: inherit;
+  font-weight: calc(520 + var(--k, 0) * 360);
+  font-stretch: calc(78% + var(--k, 0) * 47%);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  transition:
+    font-stretch 500ms var(--ease-spring),
+    font-weight 500ms;
+}
+.pace-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  text-align: center;
+}
+.pace-input::placeholder {
+  color: var(--tick);
+}
+/* Minutos y segundos a los lados de los dos puntos; con una sola cifra de minutos, se centra */
+.pace-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  padding-right: calc((2 - var(--n, 1)) * 0.58em);
+}
+.pace-parts .pace-input:first-of-type {
+  text-align: right;
+}
+.pace-parts .pace-input:last-of-type {
+  text-align: left;
+}
 .pace-link {
-  width: 28px;
-  height: 28px;
-  margin-bottom: 18px;
-  color: var(--accent);
+  width: 24px;
+  height: 24px;
+  margin: 0 auto;
+  color: var(--text-2);
+  transform: rotate(90deg);
 }
 /* Siempre ocupa su línea: el aviso aparece sin mover lo de debajo */
 .pace-error {
   min-height: 1.45em;
-  margin-top: 0.5rem;
-  font-size: 0.9375rem;
+  margin: 0.5rem 0;
+  font-weight: 600;
+  text-align: center;
   color: var(--bad);
 }
-.pace-save,
-.pace-saved {
-  margin-top: 0.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
+/* Sin un ritmo válido no hay velocidad que señalar */
+.ruler--speed.is-empty .ruler-range:not(:focus-visible) ~ .ruler-cursor {
+  opacity: 0;
+}
+/* Quince velocidades: en estrecho solo caben las pares */
+.ruler--speed .ruler-scale {
+  margin: 0 calc(100% / 30);
+}
+.ruler--speed .ruler-presets {
+  grid-template-columns: repeat(15, minmax(0, 1fr));
 }
 .pace-save {
   display: flex;
@@ -3180,72 +3210,144 @@ input.replay-range::-moz-range-thumb {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 48px;
   font-weight: 600;
   color: var(--good);
 }
-.pace-detail {
-  margin-left: 0.4rem;
-  font-size: 0.875rem;
-  color: var(--text-2);
-}
-/* Favoritos: la fila entera pasa el ritmo a la calculadora; la ✕ lo borra */
-.fav-list {
+.pace-splits {
   display: grid;
-  gap: 8px;
+  gap: 14px 40px;
 }
-.fav-item {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
-  border-radius: var(--r-card);
-  background: var(--surface);
-  transition: background-color var(--dur-2);
+.pace-splits td.num {
+  font-size: 1.1875rem;
+  font-weight: 750;
 }
-.fav-item:hover {
-  background: var(--surface-2);
+/* La pista: el rastro y el corredor recorren el mismo trazado, que mide 100 */
+.track {
+  position: relative;
+  max-width: 400px;
+  margin: 0 auto;
+  width: 100%;
 }
-.fav-item.is-current {
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+.track svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
 }
-.fav-load {
-  flex: 1;
-  min-width: 0;
+.track-lane {
+  stroke: var(--surface-3);
+  stroke-width: 20;
+}
+.track-trail {
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-dasharray: 100 100;
+}
+.track-line {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+.track-dot {
+  stroke: var(--accent);
+  stroke-width: 16;
+  stroke-linecap: round;
+  stroke-dasharray: 0 100;
+}
+.track figcaption {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  font-size: 0.875rem;
+  color: var(--text-1);
+}
+.track strong {
+  font-size: 2.75rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--text);
+}
+/* Favoritos: la fila pasa el ritmo a la calculadora y la papelera lo borra */
+.pace-favs .block-title {
+  font-size: 1.25rem;
+}
+.pace-favs .block-note {
+  margin: 0.25rem 0 0.75rem;
+}
+.item-list > .fav-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 0.15rem 1rem;
-  padding: 0.65rem 0.75rem;
-  border: 0;
-  border-radius: 16px;
-  background: transparent;
-  text-align: left;
+  align-items: center;
+  padding-right: 0.5rem;
+  border-radius: var(--r-card);
+  transition: background-color var(--dur-2);
 }
-.fav-name {
-  grid-column: 1 / -1;
-  overflow-wrap: anywhere;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text-2);
+.fav-load {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 84px;
 }
-.fav-main {
-  font-size: 1.375rem;
-  font-weight: 780;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+/* Al pasar por encima se ilumina la fila entera, también detrás de la papelera */
+@media (hover: hover) {
+  .fav-item:not(.is-current):has(.fav-load:hover) {
+    background-color: var(--surface);
+  }
+  .fav-item .fav-load:not([aria-current]):hover {
+    background: none;
+  }
 }
-.fav-sub {
-  font-size: 0.9375rem;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+@media (max-width: 999.98px) {
+  .fav-item {
+    background: linear-gradient(100deg, #1a1e21 40%, #2a3035);
+  }
+  .fav-item.is-current {
+    box-shadow: inset 0 0 0 1px var(--text-2);
+  }
+  .fav-load {
+    background: none;
+  }
 }
-/* Sin sitio para las dos columnas: los favoritos bajan debajo de la calculadora */
-@media (max-width: 900px) {
-  .pace-layout {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
+@container detail (max-width: 640px) {
+  .ruler--speed .preset:nth-child(even) {
+    display: none;
+  }
+  .ruler--speed .ruler-scale {
+    margin: 0 calc(100% / 16);
+  }
+  .ruler--speed .ruler-presets {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .ruler--speed .preset-kg {
+    display: block;
+  }
+  .pace-save {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@container detail (min-width: 640.02px) {
+  .pace-fields {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+  .pace-field {
+    font-size: clamp(3.75rem, 10.4cqi, 6rem);
+  }
+  .pace-link {
+    transform: none;
+  }
+  .pace-splits {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: center;
+  }
+  .pace-splits-head,
+  #pace-hint {
+    grid-column: 1 / -1;
   }
 }
 
@@ -3379,6 +3481,13 @@ input.replay-range::-moz-range-thumb {
   .seg-bar {
     animation: wipe 900ms var(--ease-out) 120ms backwards;
   }
+  /* A velocidad constante, como quien lleva el ritmo */
+  .track-trail {
+    animation: track-trail var(--lap, 6s) linear backwards;
+  }
+  .track-dot {
+    animation: track-dot var(--lap, 6s) linear backwards;
+  }
   .zone-fill {
     animation: grow-x 700ms var(--ease-out) backwards;
   }
@@ -3448,6 +3557,16 @@ input.replay-range::-moz-range-thumb {
   }
 }
 /* Los márgenes negativos dejan sitio a los puntos y etiquetas que sobresalen */
+@keyframes track-trail {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes track-dot {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
 @keyframes wipe {
   from {
     clip-path: inset(-20px 100% -20px 0);
@@ -3623,18 +3742,6 @@ input.replay-range::-moz-range-thumb {
     font-size: 1.0625rem;
   }
 
-  /* Calculadora de ritmos: los dos campos uno encima del otro, con las flechas en vertical */
-  .pace-fields {
-    grid-template-columns: 1fr;
-  }
-  .pace-link {
-    margin: 0 auto;
-    transform: rotate(90deg);
-  }
-  .pace-save {
-    flex-direction: column;
-    align-items: stretch;
-  }
   .form-row {
     grid-template-columns: 1fr;
     gap: 0;

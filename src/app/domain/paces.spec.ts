@@ -8,6 +8,8 @@ import {
   paceToKmh,
   paceValues,
   sortFavorites,
+  speedRatio,
+  speedTicks,
 } from './paces';
 
 const fav = (
@@ -78,18 +80,37 @@ describe('paces', () => {
     expect(findFavorite([], 288)).toBeUndefined();
   });
 
+  it('speed ruler: from 6 to 20 km/h, one mark every quarter', () => {
+    expect(speedRatio(6)).toBe(0);
+    expect(speedRatio(13)).toBe(0.5);
+    expect(speedRatio(28)).toBe(1);
+    const ticks = speedTicks(13);
+    expect(ticks).toHaveLength(57);
+    expect(ticks.filter((t) => t.on)).toHaveLength(29);
+    // Sin velocidad, la regla queda en reposo
+    const idle = speedTicks(0);
+    expect(idle.some((t) => t.on)).toBe(false);
+    expect(idle[0]).toEqual({ height: 0.5, on: false });
+  });
+
   it('paceValues: the value as written and its conversion', () => {
     expect(paceValues({ unit: 'kmh', paceSec: 288 })).toEqual({
       main: '12,5 km/h',
+      value: '12,5',
+      unit: 'km/h',
       sub: '4:48 /km',
     });
     expect(paceValues({ unit: 'minkm', paceSec: 345 })).toEqual({
       main: '5:45 /km',
+      value: '5:45',
+      unit: '/km',
       sub: '10,4 km/h',
     });
     // Lo escrito en km/h no se redondea a un decimal
     expect(paceValues({ unit: 'kmh', paceSec: kmhToPace(12.25) })).toEqual({
       main: '12,25 km/h',
+      value: '12,25',
+      unit: 'km/h',
       sub: '4:54 /km',
     });
     expect(paceValues({ unit: 'kmh', paceSec: kmhToPace(12) }).main).toBe('12,0 km/h');

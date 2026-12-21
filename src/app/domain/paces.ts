@@ -1,5 +1,6 @@
 import { FavoritePace } from '../core/models';
 import { fmtKmh, fmtKmhExact, fmtPace } from './format';
+import { RulerTick, ratioIn, rulerMarks } from './ruler';
 
 /**
  * Calculadora de ritmos: velocidad (km/h) ↔ ritmo (min/km), tiempos a un ritmo y ritmos favoritos.
@@ -27,6 +28,27 @@ export function paceParts(paceSec: number): { min: string; sec: string } {
   const s = Math.max(0, Math.round(paceSec));
   return { min: String(Math.floor(s / 60)), sec: String(s % 60).padStart(2, '0') };
 }
+
+// ── Regla de velocidad ──
+
+/** De un trote suave a series rápidas; lo que quede fuera se escribe */
+export const SPEED_MIN = 6;
+export const SPEED_MAX = 20;
+/** Al arrastrar, de medio en medio km/h, como una cinta */
+export const SPEED_STEP = 0.5;
+
+/** Velocidades que se eligen con un toque: 6, 7… 20 km/h */
+export const SPEED_PRESETS: readonly number[] = Array.from(
+  { length: SPEED_MAX - SPEED_MIN + 1 },
+  (_, i) => SPEED_MIN + i,
+);
+
+/** Sitio de una velocidad en la regla, de 0 (6 km/h) a 1 (20 km/h) */
+export const speedRatio = (kmh: number): number => ratioIn(kmh, SPEED_MIN, SPEED_MAX);
+
+/** Una marca cada cuarto de km/h; las altas, cada dos. Sin velocidad (0) no se levanta ninguna */
+export const speedTicks = (kmh: number): RulerTick[] =>
+  rulerMarks((SPEED_MAX - SPEED_MIN) * 4, kmh > 0 ? speedRatio(kmh) : -1, 8, 4);
 
 // ── Tiempos a un ritmo ──
 
@@ -73,14 +95,20 @@ export const findFavorite = (
 ): FavoritePace | undefined => list.find((f) => Math.abs(f.paceSec - paceSec) < SAME_PACE_SEC);
 
 export interface PaceValues {
-  /** Cifra de partida, en la unidad en que se escribió */
+  /** Lo que se escribió, con su unidad */
   main: string;
+  /** Lo mismo por separado, para enseñar la cifra en grande */
+  value: string;
+  unit: string;
   /** Su conversión a la otra unidad */
   sub: string;
 }
 
 /** «12,5 km/h» → «4:48 /km», o «5:45 /km» → «10,4 km/h» */
-export const paceValues = (f: Pick<FavoritePace, 'unit' | 'paceSec'>): PaceValues =>
-  f.unit === 'kmh'
-    ? { main: fmtKmhExact(paceToKmh(f.paceSec)), sub: fmtPace(f.paceSec) }
-    : { main: fmtPace(f.paceSec), sub: fmtKmh(paceToKmh(f.paceSec)) };
+export function paceValues(f: Pick<FavoritePace, 'unit' | 'paceSec'>): PaceValues {
+  const kmh = paceToKmh(f.paceSec);
+  const [main, sub] =
+    f.unit === 'kmh' ? [fmtKmhExact(kmh), fmtPace(f.paceSec)] : [fmtPace(f.paceSec), fmtKmh(kmh)];
+  const [value, unit] = main.split(' ');
+  return { main, value, unit, sub };
+}

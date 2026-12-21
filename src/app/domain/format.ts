@@ -14,12 +14,6 @@ export const fmtDmy = (iso: string | null | undefined): string => {
   return d && m && y ? `${d}/${m}/${y}` : iso;
 };
 
-/** 2026-10-07 → 07/10/26: fecha corta para los ejes de las gráficas */
-export const fmtDmyShort = (iso: string): string => {
-  const [y, m, d] = iso.split('-');
-  return d && m && y ? `${d}/${m}/${y.slice(-2)}` : iso;
-};
-
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 /** 2026-10-07 → «7 oct 2026» (o «7 oct» sin el año): se lee de un vistazo en listas y gráficas */

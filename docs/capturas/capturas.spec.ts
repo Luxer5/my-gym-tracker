@@ -303,6 +303,7 @@ test.describe('README · escritorio', () => {
     await expect(page.locator('.party')).toBeVisible();
     await shot('carrera-record');
     await page.getByRole('button', { name: 'Ver la carrera' }).click();
+    await expect(page.locator('.party')).toHaveCount(0);
 
     // La ficha, con la repetición a mitad de carrera
     await expect(page.locator('#race-total')).toHaveText('1:19:25');
@@ -323,7 +324,7 @@ test.describe('README · escritorio', () => {
 
     // Ritmos: una velocidad de cinta convertida, a punto de guardarse (favoritos de la demo)
     await goTab(page, /Ritmos/);
-    await page.getByLabel('Velocidad').fill('13,5');
+    await page.getByLabel('Velocidad', { exact: true }).fill('13,5');
     await page.getByLabel('Nombre (opcional)').fill('Series en cinta');
     await top(page);
     await shot('ritmos', { full: true });

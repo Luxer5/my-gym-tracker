@@ -4,7 +4,6 @@ import {
   fmtDelta,
   fmtDmy,
   fmtDay,
-  fmtDmyShort,
   fmtDuration,
   fmtGap,
   fmtKmh,
@@ -79,11 +78,6 @@ describe('format', () => {
     expect(fmtDay('2026-01-31', false)).toBe('31 ene');
     expect(fmtDay(null)).toBe('');
     expect(fmtDay('raro')).toBe('raro');
-  });
-
-  it('fmtDmyShort: two-digit year for chart axes', () => {
-    expect(fmtDmyShort('2026-09-15')).toBe('15/09/26');
-    expect(fmtDmyShort('raro')).toBe('raro');
   });
 
   it('fmtMinSec and fmtKmh', () => {

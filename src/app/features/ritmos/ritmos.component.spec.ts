@@ -22,25 +22,33 @@ describe('RitmosComponent', () => {
   const value = (sel: string) => el.querySelector<HTMLInputElement>(sel)!.value;
   /** Velocidad, minutos y segundos tal como se ven en los campos */
   const fields = () => [value('#pace-kmh'), value('#pace-min'), value('#pace-sec')];
-  const note = () => textOf(el.querySelector('#pace-splits .chart-note'));
+  const note = () => textOf(el.querySelector('#pace-both'));
   const splitRows = () =>
     [...el.querySelectorAll('#pace-splits tbody tr')].map((r) =>
       [...r.children].map((c) => textOf(c)).join(' | '),
     );
   const favs = () => [...el.querySelectorAll('.fav-item')];
-  const favNames = () => favs().map((f) => textOf(f.querySelector('.fav-name')));
-  const fav = (name: string) => favs().find((f) => textOf(f.querySelector('.fav-name')) === name)!;
+  const favNames = () => favs().map((f) => textOf(f.querySelector('.item-name')));
+  const fav = (name: string) => favs().find((f) => textOf(f.querySelector('.item-name')) === name)!;
+  /** Cifra tal como se escribió, con su unidad, y la conversión */
+  const favValues = (name: string) =>
+    ['.item-val', '.item-tag', '.item-sub'].map((s) => textOf(fav(name).querySelector(s)));
   const load = (name: string) => {
     fav(name).querySelector<HTMLButtonElement>('.fav-load')!.click();
     TestBed.tick();
   };
+  const preset = (kmh: number) =>
+    [...el.querySelectorAll<HTMLButtonElement>('.preset')].find((b) =>
+      textOf(b).startsWith(`${kmh} km/h`),
+    )!;
+  const range = () => el.querySelector<HTMLInputElement>('.ruler-range')!;
 
   it('starts at 5:00 /km = 12 km/h with the time for each distance', () => {
     expect(fields()).toEqual(['12', '5', '00']);
     expect(note()).toBe('5:00 /km · 12,0 km/h');
     expect(splitRows()).toEqual([
-      '400 m Una vuelta de pista | 02:00',
-      '1 km | 05:00',
+      '400 m Una vuelta de pista | 2:00',
+      '1 km | 5:00',
       '5 km | 25:00',
       '8 km Running HYROX | 40:00',
       '10 km | 50:00',
@@ -52,7 +60,7 @@ describe('RitmosComponent', () => {
   it('converts km/h → min/km and min/km → km/h', () => {
     type(el, '#pace-kmh', '13');
     expect(fields()).toEqual(['13', '4', '37']);
-    expect(splitRows()[1]).toBe('1 km | 04:37');
+    expect(splitRows()[1]).toBe('1 km | 4:37');
 
     type(el, '#pace-min', '4');
     type(el, '#pace-sec', '15');
@@ -65,22 +73,62 @@ describe('RitmosComponent', () => {
     expect(textOf(el.querySelector('#pace-error'))).toBe('Los segundos van de 0 a 59.');
     expect(value('#pace-kmh')).toBe('');
     expect(el.querySelector('#pace-splits table')).toBeNull();
-    expect(textOf(el.querySelector('#pace-splits .run-hint'))).toContain('Escribe una velocidad');
+    expect(textOf(el.querySelector('#pace-hint'))).toContain('Escribe una velocidad');
 
     type(el, '#pace-sec', '30');
     expect(textOf(el.querySelector('#pace-error'))).toBe('');
     expect(value('#pace-kmh')).toBe('10,91');
   });
 
+  it('the ruler writes the speed: a usual one with a tap, or every half km/h', () => {
+    expect([...preset(12).children].map((c) => textOf(c))).toEqual(['12 km/h', '5:00 /km']);
+    expect(preset(12).getAttribute('aria-pressed')).toBe('true');
+    expect(range().value).toBe('12');
+
+    preset(15).click();
+    TestBed.tick();
+    expect(fields()).toEqual(['15', '4', '00']);
+    expect(preset(15).getAttribute('aria-pressed')).toBe('true');
+    expect(preset(12).getAttribute('aria-pressed')).toBe('false');
+
+    type(el, '.ruler-range', '12.5');
+    expect(fields()).toEqual(['12,5', '4', '48']);
+    expect(range().getAttribute('aria-valuetext')).toBe('12,5 km/h, 4:48 /km');
+  });
+
+  it('the ruler follows what is written, up to its ends, and rests without a pace', () => {
+    type(el, '#pace-kmh', '13,2');
+    expect(range().value).toBe('13');
+    type(el, '#pace-kmh', '24');
+    expect(range().value).toBe('20');
+    expect(fields()).toEqual(['24', '2', '30']);
+
+    type(el, '#pace-kmh', '');
+    expect(el.querySelector('.ruler')?.classList.contains('is-empty')).toBe(true);
+    expect(el.querySelectorAll('.ruler-ticks .on')).toHaveLength(0);
+    expect(range().getAttribute('aria-valuetext')).toBe('Sin velocidad');
+  });
+
+  it('runs a lap of the track at that pace, 20 times faster than the real one', () => {
+    const track = () => el.querySelector<HTMLElement>('.track')!;
+    expect(textOf(track().querySelector('strong'))).toBe('2:00');
+    expect(track().style.getPropertyValue('--lap')).toBe('6s');
+
+    // Con otro ritmo sale otra vez de la meta: el rastro es un trazado nuevo
+    const trail = el.querySelector('.track-trail');
+    type(el, '#pace-kmh', '15');
+    expect(textOf(track().querySelector('strong'))).toBe('1:36');
+    expect(track().style.getPropertyValue('--lap')).toBe('4.8s');
+    expect(el.querySelector('.track-trail')).not.toBe(trail);
+  });
+
   it('lists the favourites from the slowest to the fastest, as written and converted', () => {
     expect(favNames()).toEqual(['Rodaje Z2', 'Cinta', 'Objetivo 10K']);
-    const cinta = fav('Cinta');
-    expect(textOf(cinta.querySelector('.fav-main'))).toBe('12,5 km/h');
-    expect(textOf(cinta.querySelector('.fav-sub'))).toBe('4:48 /km');
-    expect(cinta.querySelector('.fav-load')?.getAttribute('aria-label')).toBe(
+    expect(favValues('Cinta')).toEqual(['12,5', 'km/h', '4:48 /km']);
+    expect(fav('Cinta').querySelector('.fav-load')?.getAttribute('aria-label')).toBe(
       'Usar Cinta: 12,5 km/h = 4:48 /km',
     );
-    expect(textOf(fav('Rodaje Z2').querySelector('.fav-sub'))).toBe('10,4 km/h');
+    expect(favValues('Rodaje Z2')).toEqual(['5:45', '/km', '10,4 km/h']);
   });
 
   it('a favourite goes to the calculator and is marked as the current one', () => {
@@ -104,10 +152,8 @@ describe('RitmosComponent', () => {
     await settle();
 
     expect(favNames()).toEqual(['Rodaje Z2', 'Cinta', 'Tempo', 'Objetivo 10K']);
-    const tempo = fav('Tempo');
-    expect(textOf(tempo.querySelector('.fav-main'))).toBe('13,0 km/h');
-    expect(textOf(tempo.querySelector('.fav-sub'))).toBe('4:37 /km');
-    expect(tempo.classList.contains('is-current')).toBe(true);
+    expect(favValues('Tempo')).toEqual(['13,0', 'km/h', '4:37 /km']);
+    expect(fav('Tempo').classList.contains('is-current')).toBe(true);
     expect(textOf(el.querySelector('#pace-saved'))).toBe('Guardado en favoritos como «Tempo»');
   });
 

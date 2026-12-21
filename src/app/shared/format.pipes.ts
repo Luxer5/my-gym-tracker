@@ -5,7 +5,6 @@ import {
   fmtDecimal,
   fmtDelta,
   fmtDmy,
-  fmtDuration,
   fmtGap,
   fmtPace,
   fmtSplit500,
@@ -40,14 +39,6 @@ export class FmtDecimalPipe implements PipeTransform {
 export class FmtClockPipe implements PipeTransform {
   transform(sec: number | null | undefined): string {
     return sec == null ? '' : fmtClock(sec);
-  }
-}
-
-/** Segundos → 1:21:15 (mm:ss por debajo de una hora) */
-@Pipe({ name: 'dur' })
-export class FmtDurationPipe implements PipeTransform {
-  transform(sec: number | null | undefined): string {
-    return sec == null ? '' : fmtDuration(sec);
   }
 }
 
@@ -88,7 +79,6 @@ export const FORMAT_PIPES = [
   FmtDayPipe,
   FmtDecimalPipe,
   FmtClockPipe,
-  FmtDurationPipe,
   FmtDeltaPipe,
   FmtGapPipe,
   FmtPacePipe,

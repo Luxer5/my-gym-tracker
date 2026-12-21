@@ -36,9 +36,10 @@ entra con su cuenta de Google y solo ve sus datos.
   silueta de cada carrera. Una nueva mejor marca también se celebra. El **estimador** calcula el
   tiempo que harías moviendo cada tramo.
 - **Ritmos**: calculadora de velocidad (km/h) ↔ ritmo (min/km). Se escribe en cualquiera de los
-  dos campos y el otro muestra la conversión; debajo, el tiempo a ese ritmo en 400 m, 1, 5, 8
-  (running HYROX) y 10 km, media y maratón. Las conversiones que más uses se guardan como
-  favoritas (con un nombre opcional) y se vuelven a cargar con un toque.
+  dos campos, o se mueve la regla de velocidad, y el otro muestra la conversión; debajo, una vuelta
+  a la pista a ese ritmo y el tiempo en 400 m, 1, 5, 8 (running HYROX) y 10 km, media y maratón. Las
+  conversiones que más uses se guardan como favoritas (con un nombre opcional) y se vuelven a cargar
+  con un toque.
 - Datos en tiempo real (Firestore): lo que se apunta en el móvil aparece al momento en el
   ordenador.
 
@@ -181,7 +182,12 @@ dónde partía. Sin tocar nada da exactamente el tiempo oficial (absorbe los red
 Dos campos enlazados: la velocidad en km/h (admite coma decimal) y el ritmo en minutos y segundos
 por km. El último que se escribe es el de partida y el otro se rellena con la conversión; si lo
 escrito no se puede convertir (segundos de más de 59, letras), lo dice debajo y deja el otro
-vacío. La tabla da el tiempo a ese ritmo en las distancias habituales.
+vacío. La regla va de 6 a 20 km/h: se arrastra de medio en medio o se toca una velocidad, que ya
+lleva su ritmo debajo.
+
+A cada cambio, un punto da la vuelta a la pista de 400 m, veinte veces más deprisa que en la
+realidad: cuanto más rápido es el ritmo, antes llega. Al lado, la tabla con el tiempo en las
+distancias habituales.
 
 Los favoritos guardan la cifra tal como se escribió (12,5 km/h no se convierte en «4:48») y se
 ordenan del más lento al más rápido, cada uno con su conversión. Al tocar uno pasa a la
@@ -215,6 +221,7 @@ src/
     ├── domain/            lógica pura (sin Angular), cada fichero con su spec
     │   ├── records.ts     mejores marcas PR/RM, resumen y filtros de Gym
     │   ├── percentages.ts porcentajes de una marca: valores habituales, regla y peso que corresponde
+    │   ├── ruler.ts       regla de valores: sitio del cursor y altura de sus marcas
     │   ├── plates.ts      discos que hay que montar para un peso y con qué se carga cada ejercicio
     │   ├── progression.ts puntos de la evolución de una marca (de más es mejor o de menos es mejor)
     │   ├── lanes.ts       tests uno contra otro: hasta dónde llega cada uno cuando acaba el mejor
@@ -224,7 +231,7 @@ src/
     │   ├── race-replay.ts repetición de una carrera: por dónde se iba y la ventaja en cada momento
     │   ├── race-import.ts lectura del resultado oficial pegado (por etiquetas, tolerante)
     │   ├── race-forms.ts  formulario de revisión de una carrera
-    │   ├── paces.ts       calculadora de ritmos: km/h ↔ min/km, tiempos por distancia, favoritos
+    │   ├── paces.ts       calculadora de ritmos: km/h ↔ min/km, regla, tiempos por distancia, favoritos
     │   ├── sparkline.ts   trazado de las minigráficas de tendencia
     │   ├── forms.ts       validación de los formularios (y de la calculadora de ritmos)
     │   └── format.ts      fechas (día local), mm:ss, h:mm:ss, ritmos, diferencias
@@ -248,7 +255,7 @@ src/
         │                  formularios y HyroxActions
         ├── carreras/      listado con siluetas, importación, ficha con la repetición, estimador,
         │                  configuración de gráficas y RaceActions
-        └── ritmos/        calculadora de ritmos con sus favoritos y PaceActions
+        └── ritmos/        calculadora de ritmos, vuelta a la pista, favoritos y PaceActions
 ```
 
 La evolución de cada sección y las minigráficas son SVG propio (`shared/progress-line.component.ts`) y
@@ -262,7 +269,7 @@ plugins propios (`shared/chart-plugins.ts`), sin dependencias nuevas.
   para la marca y el botón principal de cada pantalla.
 - **Movimiento**: los discos entran en la barra al cambiar el peso (solo los nuevos), las filas en
   cascada, los tests salen a la vez por sus calles y llegan cada uno a su ritmo, las carreras se
-  repiten tramo a tramo, las cifras principales cuentan hasta su valor y la opción elegida se desliza
+  repiten tramo a tramo, la pista se corre al ritmo elegido, las cifras principales cuentan hasta su valor y la opción elegida se desliza
   de una a otra. Todo usa los tokens `--dur-*` / `--ease-*` de `styles.css` y, si el sistema pide
   «reducir movimiento», se ve directamente el estado final (también en las gráficas).
 
