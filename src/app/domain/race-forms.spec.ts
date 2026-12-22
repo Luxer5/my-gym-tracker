@@ -1,5 +1,13 @@
+import { demoData } from '../core/data/demo-data';
 import { PASTE_DESKTOP, PASTE_EXPECTED } from '../../testing/race-paste';
-import { RaceForm, emptyRaceForm, formSplits, formToRace, parsedToForm } from './race-forms';
+import {
+  RaceForm,
+  emptyRaceForm,
+  formSplits,
+  formToRace,
+  parsedToForm,
+  raceToForm,
+} from './race-forms';
 import { parseRaceText } from './race-import';
 
 const NOW = new Date(2026, 9, 7, 10, 0);
@@ -81,5 +89,13 @@ describe('race forms', () => {
   it('formSplits sums what has been written', () => {
     expect(formSplits(filled())).toEqual({ sum: 4380, complete: true });
     expect(formSplits(emptyRaceForm(NOW))).toEqual({ sum: 0, complete: false });
+  });
+
+  it('raceToForm: a stored race, saved as it is, says the same', () => {
+    for (const race of demoData().races) {
+      const { id: _, createdAt: __, ...data } = race;
+      const back = formToRace(raceToForm(race), NOW);
+      expect(back.ok && back.data).toMatchObject(data);
+    }
   });
 });

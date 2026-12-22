@@ -2,12 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { PASTE_DESKTOP } from '../../../testing/race-paste';
 import {
   AppCtx,
+  UNDO,
   answerConfirm,
   setupApp,
   teardownApp,
+  until,
   waitForData,
 } from '../../../testing/feature-harness';
-import { parsedToForm } from '../../domain/race-forms';
+import { parsedToForm, raceToForm } from '../../domain/race-forms';
 import { parseRaceText } from '../../domain/race-import';
 import { RaceActions } from './race-actions.service';
 
@@ -65,6 +67,22 @@ describe('RaceActions', () => {
       danger: true,
     });
     expect(del).toHaveBeenCalledWith('c1');
+    expect(ctx.status.mock.lastCall!.slice(1)).toEqual([true, UNDO]);
+  });
+
+  it('corrects a race and keeps when it was added; without changes it writes nothing', async () => {
+    const upd = vi.spyOn(ctx.repo, 'updateRace');
+    const race = ctx.store.race('c2')!;
+    expect(await svc.update('c2', raceToForm(race))).toBe(true);
+    expect(await svc.update('c2', { ...raceToForm(race), event: '' })).toBe(false);
+    expect(await svc.update('nope', raceToForm(race))).toBe(false);
+    expect(upd).not.toHaveBeenCalled();
+
+    expect(await svc.update('c2', { ...raceToForm(race), rankOverall: '600' })).toBe(true);
+    expect(ctx.status).toHaveBeenLastCalledWith('HYROX Madrid corregida ✓', true);
+    await until(() => ctx.store.race('c2')!.rankOverall === 600);
+    expect(ctx.store.race('c2')).toEqual({ ...race, rankOverall: 600 });
+    expect(svc.record()).toBeNull();
   });
 
   it('cancelling keeps it; unknown ids are ignored', async () => {

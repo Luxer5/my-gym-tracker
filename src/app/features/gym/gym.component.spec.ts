@@ -191,6 +191,23 @@ describe('GymComponent', () => {
       expect(chosenMark()).toBe('PR 140');
     });
 
+    it('a record is corrected from the history, without celebration', async () => {
+      await start('/gym?ejercicio=e1');
+      clickButton(detail(), 'Historial (3)');
+      button('Editar registro PR del 15/06/2026').click();
+      await settle();
+      const doc = el.ownerDocument;
+      const value = (id: string) => doc.querySelector<HTMLInputElement>(id)!.value;
+      expect(textOf(doc.querySelector('.modal-title'))).toBe('Editar registro');
+      expect([value('#rec-value'), value('#rec-date')]).toEqual(['130', '2026-06-15']);
+      type(doc.body, '#rec-value', '150');
+      await submit('#record-form');
+      expect(doc.querySelector('#record-form')).toBeNull();
+      expect(doc.querySelector('app-new-best')).toBeNull();
+      expect(marks()).toEqual(['PR 150', '3RM —', '5RM 115']);
+      expect(detail().querySelectorAll('.history-entry')).toHaveLength(3);
+    });
+
     it('renames it and keeps its records', async () => {
       await start('/gym?ejercicio=e1');
       button('Editar Sentadilla').click();
@@ -213,7 +230,7 @@ describe('GymComponent', () => {
       await start('/gym?ejercicio=e1');
       button('Eliminar Sentadilla').click();
       const asked = await answerConfirm(ctx.confirm, true);
-      expect(asked.message).toBe('¿Eliminar «Sentadilla» y sus 3 registros? No se puede deshacer.');
+      expect(asked.message).toBe('¿Eliminar «Sentadilla» y sus 3 registros?');
       expect(detail()).toBeNull();
       expect(names()).toEqual(['Press banca', 'Dominadas lastradas']);
     });

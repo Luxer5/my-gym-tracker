@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { HyroxTest, RUN_TEST_KINDS, RunTestKind } from '../../core/models';
+import { HyroxTest, RUN_TEST_KINDS, RunTest, RunTestKind } from '../../core/models';
 import { TrainingStore } from '../../core/state/training-store';
 import { fmtDay, fmtDelta, fmtMinSec, plural } from '../../domain/format';
 import {
@@ -118,15 +118,19 @@ export class HyroxComponent {
     return `${plural(s.tests, 'test')} · ${s.stations} ${s.stations === 1 ? 'estación' : 'estaciones'}`;
   });
 
-  /** Ventanas abiertas: test de estación (nuevo o repetido), test de carrera y récord */
-  protected readonly adding = signal<{ repeat: HyroxTest | null } | null>(null);
-  protected readonly addingRun = signal<RunTestKind | null>(null);
+  /** Ventanas abiertas: test de estación (nuevo, repetido o que se corrige), de carrera y récord */
+  protected readonly stationForm = signal<{
+    repeat?: HyroxTest | null;
+    test?: HyroxTest;
+  } | null>(null);
+  protected readonly runForm = signal<{ kind: RunTestKind; test?: RunTest } | null>(null);
   protected readonly newMark = signal<NewMark | null>(null);
 
   protected onSaved(saved: SavedHyrox): void {
     this.newMark.set(stationMark(this.store.hyrox(), saved));
-    // Con la lista al lado, la ficha pasa a la del test que se acaba de guardar
-    if (this.nav.wide()) this.nav.open(groupKey(saved.test));
+    // La ficha pasa a la del test guardado: con la lista al lado o si al corregirlo cambia de grupo
+    const key = groupKey(saved.test);
+    if (this.nav.wide() || (saved.edited && key !== this.shownKey())) this.nav.open(key);
   }
 
   protected onRunSaved(saved: SavedRunTest): void {

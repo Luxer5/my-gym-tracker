@@ -1,16 +1,22 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, effect, inject, untracked } from '@angular/core';
 import {
+  CollectionReference,
   DocumentData,
+  DocumentReference,
   Query,
-  addDoc,
+  WriteBatch,
   collection,
   deleteDoc,
   doc,
+  getDoc,
+  getDocFromCache,
   getDocs,
   onSnapshot,
   orderBy,
   query,
+  setDoc,
   updateDoc,
+  waitForPendingWrites,
   writeBatch,
 } from 'firebase/firestore';
 import { Observable } from 'rxjs';
@@ -29,10 +35,12 @@ import {
   NewHyroxTest,
   NewLiftRecord,
   NewRunTest,
+  RacePatch,
   RunTest,
 } from '../models';
+import { SyncService } from '../services/sync.service';
 import { toExercise, toFavoritePace, toHyrox, toRace, toRecord, toRunTest } from './normalize';
-import { TrainingRepository } from './training-repository';
+import { TrainingRepository, Undo } from './training-repository';
 
 /** Máximo de operaciones por lote de Firestore */
 const BATCH_LIMIT = 500;
@@ -45,6 +53,15 @@ const BATCH_LIMIT = 500;
 export class FirestoreTrainingRepository extends TrainingRepository {
   private readonly db = inject(FIRESTORE);
   private readonly auth = inject(AuthGateway);
+  private readonly sync = inject(SyncService);
+
+  constructor() {
+    super();
+    // Lo que quedó por subir la última vez que se usó la app también cuenta como pendiente
+    effect(() => {
+      if (this.auth.user()) untracked(() => this.sync.track(waitForPendingWrites(this.db)));
+    });
+  }
 
   // ── Rutas (siempre con el uid de la sesión) ──
   private exercisesCol = () => collection(this.db, 'users', this.auth.uid(), 'exercises');
@@ -93,62 +110,75 @@ export class FirestoreTrainingRepository extends TrainingRepository {
   watchPaces = (): Observable<FavoritePace[]> =>
     this.watch(query(this.pacesCol(), orderBy('createdAt')), toFavoritePace);
 
-  async addPace(data: NewFavoritePace): Promise<string> {
-    return (await addDoc(this.pacesCol(), data)).id;
+  // ── Escrituras ──
+  // El id se elige aquí (no lo da el servidor) y se espera lo justo a que confirme: ver SyncService
+
+  private async add(col: CollectionReference, data: DocumentData): Promise<string> {
+    const ref = doc(col);
+    await this.sync.settle(setDoc(ref, data));
+    return ref.id;
   }
 
-  deletePace(id: string): Promise<void> {
-    return deleteDoc(this.paceDoc(id));
+  private update(ref: DocumentReference, data: DocumentData): Promise<void> {
+    return this.sync.settle(updateDoc(ref, data));
   }
 
-  async addRace(data: NewHyroxRace): Promise<string> {
-    return (await addDoc(this.racesCol(), data)).id;
+  /** Borra un documento y devuelve cómo recuperarlo, tal como estaba guardado */
+  private async remove(ref: DocumentReference): Promise<Undo> {
+    // Está en pantalla, así que está en la copia del dispositivo: no hace falta ir al servidor
+    const old = (await getDocFromCache(ref).catch(() => getDoc(ref))).data();
+    await this.sync.settle(deleteDoc(ref));
+    return async () => {
+      if (old) await this.sync.settle(setDoc(ref, old));
+    };
   }
 
-  deleteRace(id: string): Promise<void> {
-    return deleteDoc(this.raceDoc(id));
-  }
-
-  async addExercise(data: NewExercise): Promise<string> {
-    return (await addDoc(this.exercisesCol(), data)).id;
-  }
-
-  updateExercise(id: string, patch: ExercisePatch): Promise<void> {
-    return updateDoc(this.exerciseDoc(id), { name: patch.name, category: patch.category });
-  }
-
-  async deleteExercise(id: string): Promise<void> {
-    // Firestore no borra las subcolecciones: primero los registros (por lotes), luego el ejercicio
-    const records = await getDocs(this.recordsCol(id));
-    const refs = [...records.docs.map((d) => d.ref), this.exerciseDoc(id)];
-    for (let i = 0; i < refs.length; i += BATCH_LIMIT) {
+  /** Muchas operaciones, en los lotes que admite Firestore */
+  private async inBatches<T>(list: readonly T[], op: (b: WriteBatch, x: T) => void): Promise<void> {
+    for (let i = 0; i < list.length; i += BATCH_LIMIT) {
       const batch = writeBatch(this.db);
-      refs.slice(i, i + BATCH_LIMIT).forEach((r) => batch.delete(r));
-      await batch.commit();
+      list.slice(i, i + BATCH_LIMIT).forEach((x) => op(batch, x));
+      await this.sync.settle(batch.commit());
     }
   }
 
-  async addRecord(exerciseId: string, data: NewLiftRecord): Promise<string> {
-    return (await addDoc(this.recordsCol(exerciseId), data)).id;
+  addExercise = (data: NewExercise) => this.add(this.exercisesCol(), data);
+  updateExercise = (id: string, patch: ExercisePatch) =>
+    this.update(this.exerciseDoc(id), { name: patch.name, category: patch.category });
+
+  async deleteExercise(id: string): Promise<Undo> {
+    // Firestore no borra las subcolecciones: primero los registros, luego el ejercicio
+    const [exercise, records] = await Promise.all([
+      getDoc(this.exerciseDoc(id)),
+      getDocs(this.recordsCol(id)),
+    ]);
+    const old = [...records.docs, exercise].map((d) => ({ ref: d.ref, data: d.data() }));
+    await this.inBatches(old, (b, d) => b.delete(d.ref));
+    return () =>
+      this.inBatches(old, (b, d) => {
+        if (d.data) b.set(d.ref, d.data);
+      });
   }
 
-  deleteRecord(exerciseId: string, recordId: string): Promise<void> {
-    return deleteDoc(this.recordDoc(exerciseId, recordId));
-  }
+  addRecord = (exerciseId: string, data: NewLiftRecord) =>
+    this.add(this.recordsCol(exerciseId), data);
+  updateRecord = (exerciseId: string, recordId: string, data: NewLiftRecord) =>
+    this.update(this.recordDoc(exerciseId, recordId), data);
+  deleteRecord = (exerciseId: string, recordId: string) =>
+    this.remove(this.recordDoc(exerciseId, recordId));
 
-  async addHyrox(data: NewHyroxTest): Promise<string> {
-    return (await addDoc(this.hyroxCol(), data)).id;
-  }
+  addHyrox = (data: NewHyroxTest) => this.add(this.hyroxCol(), data);
+  updateHyrox = (id: string, data: NewHyroxTest) => this.update(this.hyroxDoc(id), data);
+  deleteHyrox = (id: string) => this.remove(this.hyroxDoc(id));
 
-  deleteHyrox(id: string): Promise<void> {
-    return deleteDoc(this.hyroxDoc(id));
-  }
+  addRunTest = (data: NewRunTest) => this.add(this.runTestsCol(), data);
+  updateRunTest = (id: string, data: NewRunTest) => this.update(this.runTestDoc(id), data);
+  deleteRunTest = (id: string) => this.remove(this.runTestDoc(id));
 
-  async addRunTest(data: NewRunTest): Promise<string> {
-    return (await addDoc(this.runTestsCol(), data)).id;
-  }
+  addRace = (data: NewHyroxRace) => this.add(this.racesCol(), data);
+  updateRace = (id: string, data: RacePatch) => this.update(this.raceDoc(id), data);
+  deleteRace = (id: string) => this.remove(this.raceDoc(id));
 
-  deleteRunTest(id: string): Promise<void> {
-    return deleteDoc(this.runTestDoc(id));
-  }
+  addPace = (data: NewFavoritePace) => this.add(this.pacesCol(), data);
+  deletePace = (id: string) => this.remove(this.paceDoc(id));
 }

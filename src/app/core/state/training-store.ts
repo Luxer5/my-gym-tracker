@@ -59,6 +59,17 @@ export class TrainingStore {
   readonly paces = signal<FavoritePace[]>([]);
   readonly pacesLoaded = signal(false);
 
+  /** Ha llegado todo, también los registros de cada ejercicio */
+  readonly allLoaded = computed(
+    () =>
+      this.exercisesLoaded() &&
+      this.hyroxLoaded() &&
+      this.runTestsLoaded() &&
+      this.racesLoaded() &&
+      this.pacesLoaded() &&
+      this.exerciseList().every((e) => this.recordsById().has(e.id)),
+  );
+
   private subs: Subscription[] = [];
   private readonly recordSubs = new Map<string, Subscription>();
 

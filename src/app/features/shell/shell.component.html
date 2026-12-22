@@ -16,18 +16,29 @@
       }
     </nav>
 
-    @if (user(); as u) {
-      <div class="user-area">
-        @if (u.photoURL) {
-          <img class="user-avatar" [src]="u.photoURL" alt="" referrerpolicy="no-referrer" />
-        }
-        <span class="user-name">{{ u.displayName || u.email }}</span>
-        <button type="button" class="btn-signout" (click)="signOut()">Salir</button>
-      </div>
-    }
+    <div class="user-area">
+      <app-sync-chip />
+      @if (user(); as u) {
+        <button
+          #accountBtn
+          type="button"
+          class="account-btn"
+          aria-haspopup="dialog"
+          [attr.aria-label]="'Tu cuenta: ' + (u.displayName || u.email)"
+          (click)="accountOpen.set(true)"
+        >
+          <span class="user-name">{{ u.displayName || u.email }}</span>
+          <app-avatar [user]="u" />
+        </button>
+      }
+    </div>
   </header>
 
   <main id="main">
     <router-outlet />
   </main>
+
+  @if (accountOpen()) {
+    <app-account (closed)="closeAccount()" (signOut)="signOut()" />
+  }
 </div>

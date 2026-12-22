@@ -32,6 +32,9 @@
     # Política de contenido: el navegador solo ejecuta scripts y conecta con los dominios de la lista.
     # No admite scripts en línea: por eso el build de producción no incrusta el CSS crítico
     # (angular.json → optimization.styles.inlineCritical = false), que necesita uno para cargar la hoja.
+    # El service worker (la app sin conexión) hace él las peticiones de la página, también a otros
+    # dominios, y las suyas cuentan como connect-src: el script de Google y las fotos de perfil van
+    # en su directiva y también en esa.
     # Si algo deja de funcionar, la consola muestra «Refused to…»: añade el dominio a la directiva o,
     # para desactivarla de inmediato, renombra la cabecera a Content-Security-Policy-Report-Only.
-    Content-Security-Policy = "default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://gym-tracker-5d1c0.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://apis.google.com https://*.googleusercontent.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://gym-tracker-5d1c0.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'"

@@ -8,7 +8,16 @@ import { NotifyService } from '../core/services/notify.service';
   template: `<div class="toasts" role="status" aria-live="polite">
     @for (t of notify.toasts(); track t.id) {
       <div class="toast toast--{{ t.type }}" [class.in]="t.in" (click)="notify.dismiss(t.id)">
-        {{ t.msg }}
+        <span>{{ t.msg }}</span>
+        @if (t.action; as a) {
+          <button
+            type="button"
+            class="toast-action"
+            (click)="$event.stopPropagation(); notify.act(t)"
+          >
+            {{ a.label }}
+          </button>
+        }
       </div>
     }
   </div>`,

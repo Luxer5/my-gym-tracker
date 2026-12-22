@@ -1,5 +1,5 @@
 @let ex = exercise();
-<app-modal title="Nuevo" accent="registro" (closed)="closed.emit()">
+<app-modal [title]="record() ? 'Editar' : 'Nuevo'" accent="registro" (closed)="closed.emit()">
   <form id="record-form" novalidate (submit)="save($event)">
     <p class="modal-subtitle">{{ ex.name }} · {{ ex.category }}</p>
 
@@ -59,7 +59,9 @@
 
     <div class="modal-actions">
       <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cancelar</button>
-      <button type="submit" class="btn btn-primary" [disabled]="saving()">Guardar registro</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        {{ record() ? 'Guardar cambios' : 'Guardar registro' }}
+      </button>
     </div>
   </form>
 </app-modal>

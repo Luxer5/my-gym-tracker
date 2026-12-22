@@ -97,6 +97,14 @@
               <span class="history-date">{{ t.date | fday }}</span>
               <button
                 type="button"
+                class="btn-icon"
+                [attr.aria-label]="'Editar test del ' + (t.date | fdmy)"
+                (click)="edit.emit(t)"
+              >
+                <svg appIcon="pencil"></svg>
+              </button>
+              <button
+                type="button"
                 class="btn-icon btn-icon--danger"
                 [attr.aria-label]="'Eliminar test del ' + (t.date | fdmy)"
                 (click)="remove(t.id)"

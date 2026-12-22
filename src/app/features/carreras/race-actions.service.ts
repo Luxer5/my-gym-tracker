@@ -3,9 +3,11 @@ import { HyroxRace } from '../../core/models';
 import { TrainingRepository } from '../../core/data/training-repository';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { NotifyService } from '../../core/services/notify.service';
+import { SaveService } from '../../core/services/save.service';
 import { TrainingStore } from '../../core/state/training-store';
 import { fmtDuration } from '../../domain/format';
 import { beatenRace } from '../../domain/race';
+import { sameFields } from '../../domain/forms';
 import { RaceForm, formToRace } from '../../domain/race-forms';
 
 /** Casos de uso de Carreras */
@@ -15,6 +17,7 @@ export class RaceActions {
   private readonly store = inject(TrainingStore);
   private readonly notify = inject(NotifyService);
   private readonly confirm = inject(ConfirmService);
+  private readonly saver = inject(SaveService);
 
   /** La carrera recién guardada mejora a otra de su división: lo celebra su ficha al abrirse */
   private readonly fresh = signal<{ id: string; previous: HyroxRace } | null>(null);
@@ -30,18 +33,31 @@ export class RaceActions {
       this.notify.alert(res.error);
       return null;
     }
-    this.notify.status('Guardando…');
     const previous = beatenRace(this.store.races(), res.data);
-    try {
-      const id = await this.repo.addRace(res.data);
-      this.fresh.set(previous && { id, previous });
-      this.notify.status(`${res.data.event} · ${fmtDuration(res.data.totalSec)} guardada ✓`, true);
-      return id;
-    } catch (e) {
-      this.notify.status('');
-      this.notify.alert('Error: ' + (e as Error).message);
-      return null;
+    let id: string | null = null;
+    await this.saver.run(
+      `${res.data.event} · ${fmtDuration(res.data.totalSec)} guardada ✓`,
+      async () => {
+        id = await this.repo.addRace(res.data);
+        this.fresh.set(previous && { id, previous });
+      },
+    );
+    return id;
+  }
+
+  /** Corrige una carrera guardada; sin cambios no escribe nada. true si queda como se ha escrito */
+  async update(id: string, f: RaceForm): Promise<boolean> {
+    const old = this.store.race(id);
+    if (!old) return false;
+    const res = formToRace(f);
+    if (!res.ok) {
+      this.notify.alert(res.error);
+      return false;
     }
+    // Conserva el instante de alta
+    const { createdAt: _, ...patch } = res.data;
+    if (sameFields(old, patch)) return true;
+    return this.saver.run(`${patch.event} corregida ✓`, () => this.repo.updateRace(id, patch));
   }
 
   /** Borra la carrera tras confirmarlo; true si se borró */
@@ -55,15 +71,6 @@ export class RaceActions {
       danger: true,
     });
     if (!ok) return false;
-    this.notify.status('Guardando…');
-    try {
-      await this.repo.deleteRace(id);
-      this.notify.status('Carrera eliminada', true);
-      return true;
-    } catch (e) {
-      this.notify.status('');
-      this.notify.alert('Error: ' + (e as Error).message);
-      return false;
-    }
+    return this.saver.remove('Carrera eliminada', () => this.repo.deleteRace(id));
   }
 }

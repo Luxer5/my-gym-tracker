@@ -313,11 +313,50 @@ ul {
   gap: 0.5rem;
   margin-left: auto;
 }
+.account-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.375rem 0 0.75rem;
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  transition: background-color var(--dur-2);
+}
+@media (hover: hover) {
+  .account-btn:hover {
+    background: var(--surface);
+  }
+  .account-btn:hover .user-name {
+    color: var(--text);
+  }
+}
 .user-avatar {
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   border-radius: 50%;
   object-fit: cover;
+  background: var(--surface-3);
+  font-size: 0.9375rem;
+  font-weight: 750;
+}
+/* Sin conexión o subiendo: se lee de reojo, sin tapar nada */
+.sync-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .user-name {
   max-width: 160px;
@@ -326,23 +365,6 @@ ul {
   white-space: nowrap;
   font-size: 0.9375rem;
   color: var(--text-2);
-}
-.btn-signout {
-  min-height: 44px;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: var(--r-control);
-  background: transparent;
-  color: var(--text-2);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  transition:
-    background-color var(--dur-2),
-    color var(--dur-2);
-}
-.btn-signout:hover {
-  background: var(--surface);
-  color: var(--text);
 }
 main {
   max-width: var(--content);
@@ -585,6 +607,66 @@ main > :not(router-outlet) {
   justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 1.5rem;
+}
+/* Móviles muy estrechos: «Guardar cambios» en una línea */
+@media (max-width: 380px) {
+  .modal-actions .btn {
+    padding: 0 0.875rem;
+  }
+}
+.modal-actions--split {
+  justify-content: space-between;
+}
+/* Tu cuenta */
+.account-user {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+.account-user .user-avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 1.25rem;
+}
+.account-who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-who span {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--text-2);
+}
+.account-sync {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  font-size: 0.9375rem;
+  color: var(--text-1);
+}
+.account-data {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--surface-3);
+}
+.account-data h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.account-data p {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--text-2);
+}
+.account-data > .btn {
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+.account-tables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 .form-group {
   margin-bottom: 1rem;
@@ -1709,6 +1791,13 @@ input.ruler-range {
   border-top: 1px solid var(--surface-3);
   font-size: 0.9375rem;
 }
+.race-edit-card {
+  max-width: 860px;
+  margin-top: 1rem;
+  padding: 1.5rem;
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
 .history-entry > span:last-child {
   display: flex;
   flex: none;
@@ -1756,6 +1845,9 @@ input.ruler-range {
   gap: 0.5rem;
 }
 .toast {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
   padding: 0.75rem 1.125rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-button);
@@ -1776,6 +1868,22 @@ input.ruler-range {
 }
 .toast--success {
   color: var(--good);
+}
+.toast-action {
+  flex: none;
+  min-height: 44px;
+  margin: -0.6rem -0.75rem -0.6rem 0.25rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font-weight: 750;
+}
+@media (hover: hover) {
+  .toast-action:hover {
+    background: var(--surface-3);
+  }
 }
 .toast--error {
   border-color: var(--danger);
@@ -2441,9 +2549,9 @@ input.ruler-range {
 .race-tools .btn {
   white-space: nowrap;
 }
-/* Móviles muy estrechos: sin el icono, el texto cabe en una línea */
-@media (max-width: 380px) {
-  .race-tools .btn .icon {
+/* En el móvil, el texto corto: así caben los tres botones */
+@media (max-width: 480px) {
+  .race-tools-more {
     display: none;
   }
 }

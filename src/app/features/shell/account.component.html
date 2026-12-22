@@ -1,0 +1,43 @@
+<app-modal title="Tu" accent="cuenta" (closed)="closed.emit()">
+  @if (user(); as u) {
+    <div class="account-user" id="account">
+      <app-avatar [user]="u" />
+      <div class="account-who">
+        <strong>{{ u.displayName || u.email }}</strong>
+        @if (u.displayName && u.email) {
+          <span>{{ u.email }}</span>
+        }
+      </div>
+    </div>
+  }
+  <p class="account-sync" role="status">
+    <svg [appIcon]="!sync.online() ? 'offline' : sync.pending() ? 'upload' : 'check'"></svg>
+    {{ status() }}
+  </p>
+
+  <section class="account-data" aria-labelledby="account-data-title">
+    <h3 id="account-data-title">Copia de tus datos</h3>
+    <p>Un fichero con todo lo que has apuntado, para guardarlo donde quieras.</p>
+    <button type="button" class="btn btn-ghost" [disabled]="!ready()" (click)="saveBackup()">
+      <svg appIcon="download"></svg>{{ ready() ? 'Descargar todo (JSON)' : 'Cargando tus datos…' }}
+    </button>
+    <p id="account-csv">O en tablas para Excel (CSV):</p>
+    <div class="account-tables" role="group" aria-labelledby="account-csv">
+      @for (t of tables; track t.key) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          [disabled]="!ready()"
+          (click)="saveCsv(t)"
+        >
+          {{ t.label }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <div class="modal-actions modal-actions--split">
+    <button type="button" class="btn btn-ghost" (click)="signOut.emit()">Cerrar sesión</button>
+    <button type="button" class="btn btn-ghost" appAutofocus (click)="closed.emit()">Cerrar</button>
+  </div>
+</app-modal>

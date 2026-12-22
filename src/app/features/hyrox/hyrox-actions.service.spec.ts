@@ -2,12 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import {
   AppCtx,
   TODAY,
+  UNDO,
   answerConfirm,
   setupApp,
   teardownApp,
   waitForData,
 } from '../../../testing/feature-harness';
-import { emptyHyroxForm, emptyRunTestForm } from '../../domain/forms';
+import { emptyHyroxForm, emptyRunTestForm, hyroxToForm, runTestToForm } from '../../domain/forms';
 import { HyroxActions } from './hyrox-actions.service';
 
 describe('HyroxActions', () => {
@@ -54,6 +55,38 @@ describe('HyroxActions', () => {
     expect(await p).toBe(true);
     expect(req.message).toBe('¿Eliminar el test de SkiErg (3:48)?');
     expect(del).toHaveBeenCalledWith('h1');
+    expect(ctx.status).toHaveBeenLastCalledWith('Test eliminado', true, UNDO);
+  });
+
+  it('corrects a test; without changes it writes nothing', async () => {
+    const upd = vi.spyOn(ctx.repo, 'updateHyrox');
+    const form = hyroxToForm(ctx.store.hyrox().find((t) => t.id === 'h1')!);
+    expect(await svc.updateTest('h1', form)).toBe(true);
+    expect(await svc.updateTest('h1', { ...form, sec: '75' })).toBe(false);
+    expect(await svc.updateTest('nope', form)).toBe(false);
+    expect(upd).not.toHaveBeenCalled();
+
+    expect(await svc.updateTest('h1', { ...form, sec: '50', date: '2026-09-24' })).toBe(true);
+    expect(upd).toHaveBeenCalledWith('h1', {
+      station: 'SkiErg',
+      param: 1000,
+      totalSec: 230,
+      date: '2026-09-24',
+      note: '',
+    });
+    expect(ctx.status).toHaveBeenLastCalledWith('Test corregido ✓', true);
+  });
+
+  it('corrects a run test', async () => {
+    const upd = vi.spyOn(ctx.repo, 'updateRunTest');
+    const form = runTestToForm(ctx.store.runTests().find((t) => t.id === 't3')!);
+    expect(await svc.updateRunTest('t3', form)).toBe(true);
+    expect(upd).not.toHaveBeenCalled();
+    expect(await svc.updateRunTest('t3', { ...form, power: '280' })).toBe(true);
+    expect(upd.mock.lastCall).toEqual([
+      't3',
+      expect.objectContaining({ kind: 'vance30', paceSec: 352, lthr: 176, powerW: 280 }),
+    ]);
   });
 
   it('saves a VAM test and validates a Jim Vance one before writing', async () => {

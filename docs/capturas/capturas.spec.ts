@@ -328,6 +328,13 @@ test.describe('README · escritorio', () => {
     await page.getByLabel('Nombre (opcional)').fill('Series en cinta');
     await top(page);
     await shot('ritmos', { full: true });
+
+    // Tu cuenta: todo guardado y la copia de los datos (la cuenta ficticia de la demo)
+    await page.getByRole('button', { name: `Tu cuenta: ${DEMO_USER}` }).click();
+    const account = page.getByRole('dialog');
+    await expect(account).toContainText('demo@example.com');
+    await expect(account.getByRole('button', { name: 'Descargar todo (JSON)' })).toBeEnabled();
+    await shot('cuenta');
   });
 });
 

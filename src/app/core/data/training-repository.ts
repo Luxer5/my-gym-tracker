@@ -12,11 +12,16 @@ import {
   NewHyroxTest,
   NewLiftRecord,
   NewRunTest,
+  RacePatch,
   RunTest,
 } from '../models';
 
+/** Deshace un borrado: devuelve los documentos tal como estaban, con su mismo id */
+export type Undo = () => Promise<void>;
+
 /**
- * Acceso a los datos del usuario con sesión iniciada (users/{uid}/…).
+ * Acceso a los datos del usuario con sesión iniciada (users/{uid}/…). Sin conexión se puede leer y
+ * escribir igual: los cambios quedan en el dispositivo y se suben después (SyncService).
  * Implementaciones: Firestore (producción) y memoria (demo, tests y E2E).
  */
 export abstract class TrainingRepository {
@@ -39,21 +44,25 @@ export abstract class TrainingRepository {
   /** Cambia el nombre o la categoría; los registros no se tocan */
   abstract updateExercise(id: string, patch: ExercisePatch): Promise<void>;
   /** Borra el ejercicio y todos sus registros */
-  abstract deleteExercise(id: string): Promise<void>;
+  abstract deleteExercise(id: string): Promise<Undo>;
   abstract addRecord(exerciseId: string, data: NewLiftRecord): Promise<string>;
-  abstract deleteRecord(exerciseId: string, recordId: string): Promise<void>;
+  abstract updateRecord(exerciseId: string, recordId: string, data: NewLiftRecord): Promise<void>;
+  abstract deleteRecord(exerciseId: string, recordId: string): Promise<Undo>;
 
   // ── Hyrox ──
   abstract addHyrox(data: NewHyroxTest): Promise<string>;
-  abstract deleteHyrox(id: string): Promise<void>;
+  abstract updateHyrox(id: string, data: NewHyroxTest): Promise<void>;
+  abstract deleteHyrox(id: string): Promise<Undo>;
   abstract addRunTest(data: NewRunTest): Promise<string>;
-  abstract deleteRunTest(id: string): Promise<void>;
+  abstract updateRunTest(id: string, data: NewRunTest): Promise<void>;
+  abstract deleteRunTest(id: string): Promise<Undo>;
 
   // ── Carreras ──
   abstract addRace(data: NewHyroxRace): Promise<string>;
-  abstract deleteRace(id: string): Promise<void>;
+  abstract updateRace(id: string, data: RacePatch): Promise<void>;
+  abstract deleteRace(id: string): Promise<Undo>;
 
   // ── Ritmos favoritos ──
   abstract addPace(data: NewFavoritePace): Promise<string>;
-  abstract deletePace(id: string): Promise<void>;
+  abstract deletePace(id: string): Promise<Undo>;
 }

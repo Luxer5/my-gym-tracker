@@ -2,6 +2,8 @@ import {
   EXERCISE_CATEGORIES,
   Exercise,
   ExercisePatch,
+  HyroxTest,
+  LiftRecord,
   NewExercise,
   NewFavoritePace,
   NewHyroxTest,
@@ -10,6 +12,7 @@ import {
   PaceUnit,
   RECORD_TYPES,
   RecordType,
+  RunTest,
   RunTestKind,
   WEIGHT_UNITS,
   WeightUnit,
@@ -32,6 +35,18 @@ import { PERCENT_MAX, PERCENT_MIN } from './percentages';
 export type FormResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
 const fail = <T>(error: string): FormResult<T> => ({ ok: false, error });
+
+/**
+ * Lo que hay guardado ya dice lo mismo que `data`: no hace falta escribir. Un texto vacío, null y un
+ * campo que falta son lo mismo.
+ */
+export const sameFields = <T extends object>(saved: T, data: Partial<T>): boolean =>
+  (Object.keys(data) as (keyof T)[]).every(
+    (k) => JSON.stringify(saved[k] ?? '') === JSON.stringify(data[k] ?? ''),
+  );
+
+/** Número guardado → texto del campo (vacío si no hay) */
+const numText = (n: number | null): string => (n == null ? '' : String(n));
 
 /** Valor «Otro…» del desplegable de distancia/peso: se escribe a mano */
 export const OTHER_PRESET = 'otro';
@@ -93,6 +108,14 @@ export const emptyRecordForm = (now: Date = new Date()): RecordForm => ({
   value: '',
   date: todayIso(now),
   note: '',
+});
+
+/** Formulario relleno con un registro guardado (para corregirlo) */
+export const recordToForm = (r: LiftRecord): RecordForm => ({
+  type: r.type,
+  value: String(r.value),
+  date: r.date,
+  note: r.note ?? '',
 });
 
 export function formToRecord(f: RecordForm, now: Date = new Date()): FormResult<NewLiftRecord> {
@@ -169,6 +192,15 @@ export function repeatHyroxForm(
   };
 }
 
+/** Formulario relleno con un test guardado (para corregirlo) */
+export const hyroxToForm = (t: HyroxTest): HyroxForm => ({
+  ...repeatHyroxForm(t),
+  min: String(Math.floor(t.totalSec / 60)),
+  sec: String(t.totalSec % 60),
+  date: t.date,
+  note: t.note ?? '',
+});
+
 export function formToHyrox(f: HyroxForm, now: Date = new Date()): FormResult<NewHyroxTest> {
   const cfg = stationConfig(f.station);
   const station = f.station === CUSTOM_STATION ? f.customName.trim() || CUSTOM_STATION : f.station;
@@ -228,6 +260,18 @@ export const emptyRunTestForm = (kind: RunTestKind, now: Date = new Date()): Run
   power: '',
   date: todayIso(now),
   note: '',
+});
+
+/** Formulario relleno con un test guardado (para corregirlo) */
+export const runTestToForm = (t: RunTest): RunTestForm => ({
+  kind: t.kind,
+  distance: numText(t.distanceM),
+  paceMin: t.paceSec == null ? '' : String(Math.floor(t.paceSec / 60)),
+  paceSec: t.paceSec == null ? '' : String(t.paceSec % 60),
+  lthr: numText(t.lthr),
+  power: numText(t.powerW),
+  date: t.date,
+  note: t.note ?? '',
 });
 
 /** Distancias admitidas en 6 minutos: por debajo, seguramente se ha escrito en km */

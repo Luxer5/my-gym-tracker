@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { AppUpdateService } from './core/services/app-update.service';
 import { TrainingStore } from './core/state/training-store';
 import { LoginComponent } from './features/login/login.component';
 import { ShellComponent } from './features/shell/shell.component';
@@ -26,4 +27,8 @@ import { ToastsComponent } from './shared/toasts.component';
 })
 export class App {
   protected readonly store = inject(TrainingStore);
+
+  constructor() {
+    inject(AppUpdateService).start();
+  }
 }

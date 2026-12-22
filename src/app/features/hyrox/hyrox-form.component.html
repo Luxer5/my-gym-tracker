@@ -1,4 +1,4 @@
-<app-modal title="Test" accent="Hyrox" (closed)="closed.emit()">
+<app-modal [title]="test() ? 'Editar test' : 'Test'" accent="Hyrox" (closed)="closed.emit()">
   <form id="hyrox-form" novalidate (submit)="save($event)">
     <div class="form-group">
       <label class="form-label" for="hx-station">Estación</label>
@@ -108,7 +108,9 @@
 
     <div class="modal-actions">
       <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cancelar</button>
-      <button type="submit" class="btn btn-primary" [disabled]="saving()">Guardar test</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        {{ test() ? 'Guardar cambios' : 'Guardar test' }}
+      </button>
     </div>
   </form>
 </app-modal>

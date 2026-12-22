@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.html",
+          "/manifest.webmanifest",
+          "/favicon.svg",
+          "/favicon.ico",
+          "/*.css",
+          "/*.js",
+          "/media/archivo-latin-wdth-*.woff2"
+        ]
+      }
+    },
+    {
+      "name": "extras",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/*.png", "/media/**"]
+      }
+    }
+  ]
+}

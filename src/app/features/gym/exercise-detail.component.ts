@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ExerciseWithRecords, RecordType } from '../../core/models';
+import { ExerciseWithRecords, LiftRecord, RecordType } from '../../core/models';
 import { progression } from '../../domain/progression';
 import { byDateDesc, lastRecordDate, mainRecord, recordMarks } from '../../domain/records';
 import { FORMAT_PIPES } from '../../shared/format.pipes';
@@ -45,6 +45,8 @@ export class ExerciseDetailComponent {
   readonly fullScreen = input(false);
   /** Pide abrir el formulario de nuevo registro */
   readonly addRecord = output<void>();
+  /** Pide abrir el formulario para corregir un registro */
+  readonly editRecord = output<LiftRecord>();
   /** Pide abrir el formulario para cambiar el nombre o la categoría */
   readonly edit = output<void>();
   readonly back = output<void>();

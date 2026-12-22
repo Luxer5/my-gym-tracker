@@ -1,4 +1,8 @@
-<app-modal title="Test" [accent]="info().short" (closed)="closed.emit()">
+<app-modal
+  [title]="test() ? 'Editar test' : 'Test'"
+  [accent]="info().short"
+  (closed)="closed.emit()"
+>
   <form id="run-test-form" novalidate (submit)="save($event)">
     @if (kind() === 'vam') {
       <div class="form-group">
@@ -106,7 +110,9 @@
 
     <div class="modal-actions">
       <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cancelar</button>
-      <button type="submit" class="btn btn-primary" [disabled]="saving()">Guardar test</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        {{ test() ? 'Guardar cambios' : 'Guardar test' }}
+      </button>
     </div>
   </form>
 </app-modal>

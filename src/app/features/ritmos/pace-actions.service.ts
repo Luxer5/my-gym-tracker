@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { TrainingRepository } from '../../core/data/training-repository';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { NotifyService } from '../../core/services/notify.service';
+import { SaveService } from '../../core/services/save.service';
 import { TrainingStore } from '../../core/state/training-store';
 import { PaceForm, formToFavoritePace } from '../../domain/forms';
 import { findFavorite, paceValues } from '../../domain/paces';
@@ -13,20 +14,7 @@ export class PaceActions {
   private readonly store = inject(TrainingStore);
   private readonly notify = inject(NotifyService);
   private readonly confirm = inject(ConfirmService);
-
-  /** Ejecuta una escritura con los avisos «Guardando…» / resultado / error */
-  private async run(ok: string, fn: () => Promise<unknown>): Promise<boolean> {
-    this.notify.status('Guardando…');
-    try {
-      await fn();
-      this.notify.status(ok, true);
-      return true;
-    } catch (e) {
-      this.notify.status('');
-      this.notify.alert('Error: ' + (e as Error).message);
-      return false;
-    }
-  }
+  private readonly saver = inject(SaveService);
 
   /** Guarda lo que hay en la calculadora (si ese ritmo no está ya en favoritos) */
   async addFavorite(f: PaceForm, name: string): Promise<boolean> {
@@ -42,7 +30,9 @@ export class PaceActions {
       return false;
     }
     const v = paceValues(p);
-    return this.run(`${v.main} = ${v.sub} guardado en favoritos ✓`, () => this.repo.addPace(p));
+    return this.saver.run(`${v.main} = ${v.sub} guardado en favoritos ✓`, () =>
+      this.repo.addPace(p),
+    );
   }
 
   async deleteFavorite(id: string): Promise<boolean> {
@@ -56,6 +46,6 @@ export class PaceActions {
       danger: true,
     });
     if (!ok) return false;
-    return this.run('Favorito eliminado', () => this.repo.deletePace(id));
+    return this.saver.remove('Favorito eliminado', () => this.repo.deletePace(id));
   }
 }

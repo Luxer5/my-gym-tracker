@@ -11,7 +11,8 @@ test.describe('Sesión y navegación', () => {
     await page.reload();
     await expect(page.locator('#hyrox-list')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Salir' }).click();
+    await page.getByRole('button', { name: 'Tu cuenta: Atleta Demo' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cerrar sesión' }).click();
     await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible();
   });
 

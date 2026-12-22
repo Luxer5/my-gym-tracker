@@ -20,7 +20,8 @@ Firestore) publicado en Netlify. La arquitectura copia la de InversionDashboard;
   en los componentes.
 - `src/app/core/`: `models.ts` (tipos de Firestore), `auth/` y `data/` (interfaz abstracta →
   implementación Firestore | memoria para demo, tests y E2E), `state/training-store.ts` (signals),
-  `services/` (avisos, confirmación, títulos).
+  `services/` (avisos, confirmación, títulos, guardado con «Deshacer», cambios por subir, descargas,
+  versiones nuevas).
 - `src/app/features/<pantalla>/`: componentes standalone, `OnPush`, `inject()`, signals; las
   escrituras van en un servicio `*Actions`. Rutas con carga diferida en `app.routes.ts` y pestañas
   en `features/sections.ts`.
@@ -39,6 +40,7 @@ npm start                                  # ng serve contra Firebase real
 npm run start:demo                         # demo con datos en memoria y login simulado
 npx ng test --watch=false                  # unitarios (Vitest)
 npm run e2e                                # Playwright (demo en memoria, puerto 4300, escritorio y móvil)
+npm run e2e:offline                        # la app instalada y sin conexión (build de producción, puerto 4310)
 npm run test:rules                         # reglas en el emulador (Java 21)
 npm run capturas                           # capturas del README (docs/screenshots) con datos ficticios
 npm run iconos                             # iconos PNG/ICO (iOS, Android, manifest) desde public/favicon.svg
@@ -56,6 +58,18 @@ npm run format
   con `/deploy-rules`.
 - **CSP** (`netlify.toml`): un servicio externo nuevo necesita su dominio en la política o el
   navegador lo bloquea. Nada de scripts en línea (por eso `inlineCritical: false` en `angular.json`).
+  Con el service worker, las imágenes y scripts que pasan por él cuentan como `connect-src` (por eso
+  están ahí `*.googleusercontent.com` y `apis.google.com`).
+- **Sin conexión**: el service worker (`ngsw-config.json`, solo en producción) guarda la app y
+  Firestore guarda los datos en IndexedDB. Las escrituras nunca esperan al servidor: van por
+  `SaveService` (`run`, o `remove` con su `Undo` para el aviso «Deshacer»), que avisa en cuanto el
+  cambio está en el dispositivo. Un borrado nuevo en el repositorio devuelve `Promise<Undo>`. Un
+  fichero estático nuevo (otra carpeta, otra extensión) tiene que caer en un grupo de
+  `ngsw-config.json`. Cerrar sesión borra la copia local. Si un service worker publicado sale mal,
+  se arregla publicando `safety-worker.js` como `ngsw-worker.js`, no quitándolo.
+- **Corregir**: los formularios tienen modo edición (`recordToForm`, `hyroxToForm`,
+  `runTestToForm`, `raceToForm`); si no cambia nada no se escribe (`sameFields`) y una corrección no
+  se celebra.
 - **Datos de demo** (`core/data/demo-data.ts`) y el repositorio en memoria deben seguir el modelo:
   los tests unitarios, los E2E y las capturas dependen de ellos.
 - **Capturas**: siempre con la demo y datos ficticios, nunca con una sesión real. Si cambia una
@@ -93,6 +107,8 @@ npm run format
 - **Lo que se elige en pantalla no se pierde al llegar datos**: cada aviso de Firestore trae objetos
   nuevos aunque digan lo mismo, así que un `linkedSignal` o un `effect` depende de ids o cifras (un
   `computed` aparte), nunca del documento entero.
+- **E2E**: `page.waitForFunction` no espera a una función `async` (la promesa ya cuenta como
+  verdadero): para comprobar algo asíncrono en la página, `expect.poll(() => page.evaluate(...))`.
 - **Nada de `innerHTML`** ni `alert()`/`confirm()`: textos con interpolación de Angular, avisos con
   `NotifyService` y confirmaciones con `ConfirmService`.
 - La web se publica sola en Netlify al hacer push a `main` (`netlify.toml`).

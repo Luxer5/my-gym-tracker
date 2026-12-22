@@ -135,6 +135,8 @@ export interface HyroxRace {
   createdAt: string;
 }
 export type NewHyroxRace = Omit<HyroxRace, 'id'>;
+/** Lo que se puede corregir de una carrera guardada: todo menos el instante de alta */
+export type RacePatch = Omit<NewHyroxRace, 'createdAt'>;
 
 // ── Ritmos favoritos (calculadora de ritmos) ──
 

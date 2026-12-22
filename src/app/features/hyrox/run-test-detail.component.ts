@@ -62,6 +62,8 @@ export class RunTestDetailComponent {
   readonly fullScreen = input(false);
   /** Pide abrir el formulario de este test */
   readonly add = output<void>();
+  /** Pide abrir el formulario para corregir un test */
+  readonly edit = output<RunTest>();
   readonly back = output<void>();
 
   protected readonly info = computed(() => RUN_TEST_INFO[this.kind()]);

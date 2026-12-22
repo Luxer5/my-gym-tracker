@@ -10,7 +10,7 @@ import { MemoryTrainingRepository } from '../app/core/data/memory-training-repos
 import { TrainingRepository } from '../app/core/data/training-repository';
 import { provideBackend } from '../app/core/providers';
 import { ConfirmRequest, ConfirmService } from '../app/core/services/confirm.service';
-import { NotifyService } from '../app/core/services/notify.service';
+import { NotifyService, ToastAction } from '../app/core/services/notify.service';
 import { PageTitleStrategy } from '../app/core/services/page-title.strategy';
 import { TrainingStore } from '../app/core/state/training-store';
 
@@ -24,8 +24,11 @@ export interface AppCtx {
   notify: NotifyService;
   confirm: ConfirmService;
   alert: MockInstance<(msg: string) => void>;
-  status: MockInstance<(msg: string, ok?: boolean) => void>;
+  status: MockInstance<(msg: string, ok?: boolean, action?: ToastAction) => void>;
 }
+
+/** El botón «Deshacer» que acompaña al aviso de un borrado */
+export const UNDO = { label: 'Deshacer', run: expect.any(Function) };
 
 /**
  * Configura TestBed con el backend en memoria (datos de demo) y el router de la app.
@@ -97,13 +100,7 @@ export async function until(cond: () => boolean, turns = 100): Promise<void> {
  */
 export async function waitForData(store: TrainingStore): Promise<void> {
   TestBed.inject(AuthGateway);
-  const loaded = () =>
-    store.exercisesLoaded() &&
-    store.hyroxLoaded() &&
-    store.runTestsLoaded() &&
-    store.racesLoaded() &&
-    store.pacesLoaded();
-  for (let i = 0; i < 50 && !loaded(); i++) await settle(1);
+  for (let i = 0; i < 50 && !store.allLoaded(); i++) await settle(1);
   if (!store.exercisesLoaded()) throw new Error('Los datos no llegaron a cargarse');
   await settle();
 }

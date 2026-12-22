@@ -40,8 +40,15 @@ entra con su cuenta de Google y solo ve sus datos.
   a la pista a ese ritmo y el tiempo en 400 m, 1, 5, 8 (running HYROX) y 10 km, media y maratón. Las
   conversiones que más uses se guardan como favoritas (con un nombre opcional) y se vuelven a cargar
   con un toque.
+- **Sin cobertura**: la app se queda guardada en el dispositivo (service worker) y los datos también,
+  así que se abre y se usa sin conexión, por ejemplo en un gimnasio en un sótano. Lo que se apunta
+  se ve al momento y sube solo al volver la red; la cabecera avisa con «Sin conexión» o «Subiendo…».
+- **Corregir y deshacer**: cualquier registro, test o carrera se corrige con el lápiz, sin borrarlo
+  y volverlo a crear. Al borrar algo, el aviso trae **Deshacer** durante unos segundos.
+- **Copia de tus datos**: en «Tu cuenta» (la foto de la cabecera) se descarga todo en un JSON o cada
+  sección en una tabla CSV para Excel o Numbers.
 - Datos en tiempo real (Firestore): lo que se apunta en el móvil aparece al momento en el
-  ordenador.
+  ordenador. Cuando sale una versión nueva de la app, un aviso ofrece cargarla.
 
 > **Por qué se pega en vez de buscar automáticamente**: HYROX no ofrece API y reclama sus
 > resultados como base de datos protegida (en octubre de 2026 envió requerimientos a las webs que
@@ -196,6 +203,15 @@ se duplica. Se admiten de 2 a 40 km/h (de 30:00 a 1:30 /km).
 
 ![Ritmos](docs/screenshots/ritmos.png)
 
+### Tu cuenta
+
+La foto (o la inicial) de la cabecera abre la cuenta: si todo está guardado en la nube o quedan
+cambios por subir, la copia de los datos (JSON con todo o una tabla CSV por sección, con coma decimal
+y tiempos `h:mm:ss`) y «Cerrar sesión». Cerrar sesión borra los datos que la app guardaba en el
+dispositivo; si quedan cambios sin subir, antes avisa de que se perderían.
+
+![Tu cuenta](docs/screenshots/cuenta.png)
+
 ### Móvil
 
 | Gym                                                                       | Ejercicio                                                                                         | Marca superada                                                                            | Hyrox                                                                         |
@@ -233,28 +249,32 @@ src/
     │   ├── race-forms.ts  formulario de revisión de una carrera
     │   ├── paces.ts       calculadora de ritmos: km/h ↔ min/km, regla, tiempos por distancia, favoritos
     │   ├── sparkline.ts   trazado de las minigráficas de tendencia
-    │   ├── forms.ts       validación de los formularios (y de la calculadora de ritmos)
+    │   ├── forms.ts       validación de los formularios (y de la calculadora de ritmos), y de un
+    │   │                  registro guardado al formulario para corregirlo
+    │   ├── export.ts      copia de los datos: JSON completo y tablas CSV por sección
     │   └── format.ts      fechas (día local), mm:ss, h:mm:ss, ritmos, diferencias
     ├── core/
     │   ├── models.ts      tipos de los documentos de Firestore
     │   ├── auth/          AuthGateway (abstracta) → Firebase | memoria
     │   ├── data/          TrainingRepository (abstracta) → Firestore | memoria + datos de demo
     │   ├── state/         TrainingStore: datos de la sesión en signals
-    │   ├── services/      avisos (toasts), confirmación, títulos, tema de las gráficas y con qué se
-    │   │                  carga cada ejercicio (en el dispositivo)
+    │   ├── services/      avisos (toasts con acción), confirmación, títulos, tema de las gráficas,
+    │   │                  con qué se carga cada ejercicio (en el dispositivo), guardado con
+    │   │                  «Deshacer», cambios por subir, descargas y versiones nuevas de la app
     │   └── providers.ts   elige el backend según el entorno
     ├── shared/            lista y ficha (`listDetail`), evolución, tests por calles, marca superada,
     │                      modal, barra segmentada, gráfica (Chart.js) y sus plugins, cifras
     │                      que cuentan, barra con discos, marca que se desliza, minigráfica,
-    │                      esqueletos de carga, toasts, pipes
+    │                      esqueletos de carga, toasts, foto de la cuenta, pipes
     └── features/
         ├── login/         acceso con Google
-        ├── shell/         cabecera, secciones (barra inferior en el móvil) y pantalla activa
+        ├── shell/         cabecera con el estado de la conexión, «Tu cuenta» (copia de los
+        │                  datos), secciones (barra inferior en el móvil) y pantalla activa
         ├── gym/           lista, ficha de ejercicio, porcentajes, formularios y GymActions
         ├── hyrox/         lista, ficha de estación y de test de carrera, colores de las zonas,
         │                  formularios y HyroxActions
-        ├── carreras/      listado con siluetas, importación, ficha con la repetición, estimador,
-        │                  configuración de gráficas y RaceActions
+        ├── carreras/      listado con siluetas, importación, ficha con la repetición, corrección,
+        │                  estimador, configuración de gráficas y RaceActions
         └── ritmos/        calculadora de ritmos, vuelta a la pista, favoritos y PaceActions
 ```
 
@@ -273,6 +293,15 @@ plugins propios (`shared/chart-plugins.ts`), sin dependencias nuevas.
   de una a otra. Todo usa los tokens `--dur-*` / `--ease-*` de `styles.css` y, si el sistema pide
   «reducir movimiento», se ve directamente el estado final (también en las gráficas).
 
+- **Sin conexión**: el service worker de Angular (`ngsw-config.json`, solo en producción) guarda
+  la app entera al primer arranque (la letra, solo la latina) y Firestore guarda los datos en
+  IndexedDB (`persistentLocalCache`, compartida entre pestañas). Las escrituras no esperan al
+  servidor: `SaveService` avisa en cuanto el cambio está en el dispositivo y añade «Se subirá cuando
+  haya conexión» si no hay red; `SyncService` sabe qué queda por subir. Sin red, la sesión de Google
+  no se puede comprobar: se espera como mucho 4 s (`auth-deadline.ts`) y la app abre con la que
+  había. Al cerrar sesión se borra la copia local.
+- **Deshacer**: borrar devuelve cómo volver a escribirlo (`Undo`), con los mismos ids; borrar un
+  ejercicio se deshace con todos sus registros.
 - Los componentes solo pintan; las escrituras pasan por los servicios `*Actions` (validación del
   dominio, confirmación, avisos) y el repositorio.
 - El backend en memoria (`environment.e2e.ts`) no viaja en producción: `memory-backend.ts` se
@@ -314,6 +343,7 @@ npm run start:demo     # demo con datos de ejemplo en memoria (sin Firebase)
 | --------------------------- | --------------------------------------------------- |
 | `npm test -- --watch=false` | Tests unitarios (Vitest)                            |
 | `npm run e2e`               | Tests E2E con Playwright (escritorio y móvil, demo) |
+| `npm run e2e:offline`       | La app instalada y sin conexión (producción, demo)  |
 | `npm run test:rules`        | Reglas de Firestore en el emulador                  |
 | `npm run build`             | Build de producción en `dist/gym-log/browser`       |
 | `npm run format`            | Prettier                                            |
@@ -343,7 +373,13 @@ los avisos de «guardado» y comprueba que la cuenta en pantalla es la de la dem
   Settings → Authorized domains.
 - **Reglas de Firestore**: a mano, tras pasar los tests en el emulador (`/deploy-rules` en Claude
   Code o `npx firebase deploy --only firestore`).
-- **CI** (`.github/workflows/ci.yml`): formato, unitarios, build, reglas y E2E en cada push.
+- **Versiones nuevas**: el service worker descarga la nueva en segundo plano y la app avisa con
+  «Hay una versión nueva de GYM LOG» y el botón «Actualizar»; también lo comprueba al volver a la
+  pestaña. Si algo va mal con el service worker, quitar `"serviceWorker"` de `angular.json` no basta
+  para los que ya lo tienen: hay que publicar un `ngsw-worker.js` que se desinstale
+  (`safety-worker.js` de `@angular/service-worker`).
+- **CI** (`.github/workflows/ci.yml`): formato, unitarios, build, reglas, E2E y la app sin conexión en
+  cada push.
 
 ## Claude Code
 

@@ -149,6 +149,54 @@ describe('RaceDetailComponent', () => {
     expect(TestBed.inject(Router).url).toBe('/carreras');
   });
 
+  describe('correcting it', () => {
+    const page = () => harness.routeNativeElement as HTMLElement;
+    const field = (id: string) => page().querySelector<HTMLInputElement>(id)!;
+    const submit = async () => {
+      page().querySelector<HTMLFormElement>('#race-form')!.requestSubmit();
+      await settle();
+    };
+    beforeEach(async () => {
+      expect(el.querySelector('[aria-label="Editar carrera"]')!.getAttribute('href')).toBe(
+        '/carreras/c2/editar',
+      );
+      await harness.navigateByUrl('/carreras/c2/editar');
+      await settle();
+    });
+
+    it('the form comes filled in and saving goes back to the race', async () => {
+      expect(field('#race-event').value).toBe('HYROX Madrid');
+      expect(field('#race-total').value).toBe('1:21:15');
+      type(page(), '#race-event', 'HYROX Madrid II');
+      type(page(), '#race-rank', '600');
+      await submit();
+      expect(TestBed.inject(Router).url).toBe('/carreras/c2');
+      expect(textOf(page().querySelector('h1'))).toBe('HYROX Madrid II');
+      expect(ctx.store.race('c2')!.rankOverall).toBe(600);
+    });
+
+    it('what is being written stays when the data arrives again', async () => {
+      type(page(), '#race-event', 'HYROX Madrid II');
+      await ctx.repo.addRace(valencia());
+      await settle();
+      expect(field('#race-event').value).toBe('HYROX Madrid II');
+    });
+
+    it('a mistake is explained and nothing is saved', async () => {
+      type(page(), '#race-total', '0:30:00');
+      await submit();
+      expect(ctx.alert).toHaveBeenCalled();
+      expect(TestBed.inject(Router).url).toBe('/carreras/c2/editar');
+      expect(ctx.store.race('c2')!.totalSec).toBe(4875);
+    });
+
+    it('a race that is not there', async () => {
+      await harness.navigateByUrl('/carreras/nope/editar');
+      await settle();
+      expect(textOf(page().querySelector('.empty-state'))).toContain('ya no existe');
+    });
+  });
+
   it('unknown race', async () => {
     await harness.navigateByUrl('/carreras/nope');
     await settle();

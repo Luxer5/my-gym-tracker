@@ -1,3 +1,5 @@
+import { LiftRecord } from '../core/models';
+import { demoData } from '../core/data/demo-data';
 import {
   HyroxForm,
   OTHER_PRESET,
@@ -17,13 +19,20 @@ import {
   defaultPaceForm,
   editPaceForm,
   formToFavoritePace,
+  hyroxToForm,
   paceToForm,
   readPace,
   readPercent,
+  recordToForm,
   repeatHyroxForm,
+  runTestToForm,
+  sameFields,
 } from './forms';
 
 const NOW = new Date(2026, 9, 7, 10, 0);
+const demo = demoData();
+/** Lo guardado sin su id, como sale de un formulario */
+const bare = <T extends { id: string }>({ id: _, ...data }: T) => data;
 
 describe('forms', () => {
   describe('formToExercise', () => {
@@ -387,6 +396,36 @@ describe('forms', () => {
       expect(err(pace('5', '00'), 'x'.repeat(101))).toBe(
         'El nombre no puede pasar de 100 caracteres.',
       );
+    });
+  });
+
+  describe('correcting what is stored', () => {
+    it('the form comes filled in: saved as it is, it says the same', () => {
+      for (const r of Object.values(demo.records).flat())
+        expect(formToRecord(recordToForm(r), NOW)).toEqual({ ok: true, data: bare(r) });
+      for (const t of demo.hyrox)
+        expect(formToHyrox(hyroxToForm(t), NOW)).toEqual({ ok: true, data: bare(t) });
+      for (const t of demo.runTests)
+        expect(formToRunTest(runTestToForm(t), NOW)).toEqual({ ok: true, data: bare(t) });
+    });
+
+    it('also a distance that is not in the list, a custom station and decimals', () => {
+      const tests = [
+        { ...demo.hyrox[0], param: 750 },
+        { ...demo.hyrox[0], station: 'Assault Bike', param: null, totalSec: 3725 },
+      ];
+      for (const t of tests)
+        expect(formToHyrox(hyroxToForm(t), NOW)).toEqual({ ok: true, data: bare(t) });
+      const r = { ...demo.records['e1'][0], value: 137.5 };
+      expect(formToRecord(recordToForm(r), NOW)).toEqual({ ok: true, data: bare(r) });
+    });
+
+    it('sameFields: an empty text and a missing field are the same', () => {
+      const { note: _, ...noNote } = demo.records['e1'][1];
+      const data = bare(demo.records['e1'][1]);
+      expect(sameFields<LiftRecord>(noNote, data)).toBe(true);
+      expect(sameFields<LiftRecord>(noNote, { ...data, note: 'x' })).toBe(false);
+      expect(sameFields({ a: [1, 2] }, { a: [1, 3] })).toBe(false);
     });
   });
 });

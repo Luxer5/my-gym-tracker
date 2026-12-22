@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { HyroxTest } from '../../core/models';
 import { fmtMinSec } from '../../domain/format';
 import { HyroxGroup, hyroxLanes, hyroxTimeline, lastTestDate, split500 } from '../../domain/hyrox';
 import { byDateDesc } from '../../domain/records';
@@ -43,6 +44,8 @@ export class StationDetailComponent {
   readonly fullScreen = input(false);
   /** Pide abrir el formulario con esta estación */
   readonly add = output<void>();
+  /** Pide abrir el formulario para corregir un test */
+  readonly edit = output<HyroxTest>();
   readonly back = output<void>();
 
   /** «SkiErg 1000 m» */

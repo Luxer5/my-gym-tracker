@@ -1,16 +1,15 @@
 import { DOCUMENT } from '@angular/common';
 import { IconComponent } from '../../shared/icon.component';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NotifyService } from '../../core/services/notify.service';
-import { parseDuration } from '../../domain/format';
-import { RACE_DIVISIONS, RACE_STATIONS } from '../../domain/race';
 import { bookmarkletCode, decodeImportPayload } from '../../domain/race-bookmarklet';
-import { RaceForm, emptyRaceForm, formSplits, parsedToForm } from '../../domain/race-forms';
+import { RaceForm, emptyRaceForm, parsedToForm } from '../../domain/race-forms';
 import { ParsedRace, parseRaceText } from '../../domain/race-import';
 import { FORMAT_PIPES } from '../../shared/format.pipes';
 import { RaceActions } from './race-actions.service';
+import { RaceFormComponent } from './race-form.component';
 
 /** Web oficial de resultados (el usuario busca allí su carrera y copia su ficha) */
 export const OFFICIAL_RESULTS_URL = 'https://results.hyrox.com/';
@@ -23,7 +22,7 @@ export const OFFICIAL_RESULTS_URL = 'https://results.hyrox.com/';
  */
 @Component({
   selector: 'app-race-import',
-  imports: [IconComponent, RouterLink, ...FORMAT_PIPES],
+  imports: [IconComponent, RaceFormComponent, RouterLink, ...FORMAT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './race-import.component.html',
 })
@@ -35,8 +34,6 @@ export class RaceImportComponent {
   private readonly doc = inject(DOCUMENT);
 
   protected readonly officialUrl = OFFICIAL_RESULTS_URL;
-  protected readonly stations = RACE_STATIONS;
-  protected readonly divisions = RACE_DIVISIONS;
 
   /** Código del marcador para esta instalación (se arrastra a la barra de marcadores) */
   private readonly bookmarklet = bookmarkletCode(this.doc.location.origin);
@@ -50,20 +47,9 @@ export class RaceImportComponent {
   /** La ficha llegó con el marcador */
   protected readonly fromBookmarklet = signal(false);
   protected readonly parsed = signal<ParsedRace | null>(null);
+  /** Con qué se rellena el formulario de revisión */
   protected readonly form = signal<RaceForm | null>(null);
   protected readonly saving = signal(false);
-
-  /** Suma de los tramos escritos y total resultante (ayuda bajo el campo «Total») */
-  protected readonly splits = computed(() => {
-    const f = this.form();
-    return f ? formSplits(f) : null;
-  });
-  protected readonly computedTotal = computed(() => {
-    const f = this.form();
-    const s = this.splits();
-    if (!f || !s?.complete) return null;
-    return s.sum + (parseDuration(f.roxzone) ?? 0);
-  });
 
   constructor() {
     // Llegada desde el marcador: se lee la ficha y se limpia la dirección (no queda en el historial)
@@ -113,24 +99,7 @@ export class RaceImportComponent {
     this.form.set(emptyRaceForm());
   }
 
-  protected patch(p: Partial<RaceForm>): void {
-    this.form.update((f) => (f ? { ...f, ...p } : f));
-  }
-
-  protected setRun(i: number, value: string): void {
-    this.form.update((f) => (f ? { ...f, runs: f.runs.map((v, k) => (k === i ? value : v)) } : f));
-  }
-
-  protected setStation(i: number, value: string): void {
-    this.form.update((f) =>
-      f ? { ...f, stations: f.stations.map((v, k) => (k === i ? value : v)) } : f,
-    );
-  }
-
-  protected async save(e: Event): Promise<void> {
-    e.preventDefault();
-    const f = this.form();
-    if (!f || this.saving()) return;
+  protected async save(f: RaceForm): Promise<void> {
     this.saving.set(true);
     const id = await this.actions.save(f);
     this.saving.set(false);

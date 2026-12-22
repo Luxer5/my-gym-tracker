@@ -29,7 +29,8 @@ describe('App', () => {
     expect(el.querySelector('.tab-btn.active')?.textContent).toContain('Gym');
     expect(el.ownerDocument.title).toBe('Gym · GYM LOG');
 
-    clickButton(el, 'Salir');
+    clickButton(el, 'Atleta Demo');
+    clickButton(el, 'Cerrar sesión');
     await settle();
     expect(el.querySelector('#screen-login')).not.toBeNull();
   });

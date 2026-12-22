@@ -68,7 +68,8 @@
       class="board-detail"
       [exercise]="ex"
       [fullScreen]="!nav.wide()"
-      (addRecord)="recordForId.set(ex.id)"
+      (addRecord)="recordForm.set({ exerciseId: ex.id, recordId: null })"
+      (editRecord)="recordForm.set({ exerciseId: ex.id, recordId: $event.id })"
       (edit)="editingId.set(ex.id)"
       (back)="nav.toList()"
     />
@@ -81,11 +82,12 @@
 @if (editing(); as ex) {
   <app-exercise-form [exercise]="ex" (closed)="editingId.set(null)" />
 }
-@if (recordFor(); as ex) {
+@if (recordFor(); as r) {
   <app-record-form
-    [exercise]="ex"
+    [exercise]="r.exercise"
+    [record]="r.record"
     (improved)="newBest.set($event)"
-    (closed)="recordForId.set(null)"
+    (closed)="recordForm.set(null)"
   />
 }
 @if (newBest(); as b) {

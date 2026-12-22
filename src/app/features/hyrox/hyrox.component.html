@@ -13,7 +13,7 @@
           class="btn-square"
           aria-label="Nuevo test"
           title="Nuevo test"
-          (click)="adding.set({ repeat: null })"
+          (click)="stationForm.set({ repeat: null })"
         >
           <svg appIcon="plus"></svg>
         </button>
@@ -75,7 +75,8 @@
       class="board-detail"
       [group]="g"
       [fullScreen]="!nav.wide()"
-      (add)="adding.set({ repeat: g.best })"
+      (add)="stationForm.set({ repeat: g.best })"
+      (edit)="stationForm.set({ test: $event })"
       (back)="nav.toList()"
     />
   } @else if (shownRun(); as r) {
@@ -84,17 +85,28 @@
       [kind]="r.kind"
       [tests]="r.tests"
       [fullScreen]="!nav.wide()"
-      (add)="addingRun.set(r.kind)"
+      (add)="runForm.set({ kind: r.kind })"
+      (edit)="runForm.set({ kind: r.kind, test: $event })"
       (back)="nav.toList()"
     />
   }
 </section>
 
-@if (adding(); as a) {
-  <app-hyrox-form [repeat]="a.repeat" (saved)="onSaved($event)" (closed)="adding.set(null)" />
+@if (stationForm(); as f) {
+  <app-hyrox-form
+    [repeat]="f.repeat ?? null"
+    [test]="f.test ?? null"
+    (saved)="onSaved($event)"
+    (closed)="stationForm.set(null)"
+  />
 }
-@if (addingRun(); as k) {
-  <app-run-test-form [kind]="k" (saved)="onRunSaved($event)" (closed)="addingRun.set(null)" />
+@if (runForm(); as f) {
+  <app-run-test-form
+    [kind]="f.kind"
+    [test]="f.test ?? null"
+    (saved)="onRunSaved($event)"
+    (closed)="runForm.set(null)"
+  />
 }
 @if (newMark(); as m) {
   <app-new-mark [mark]="m" (closed)="newMark.set(null)" />

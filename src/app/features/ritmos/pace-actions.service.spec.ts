@@ -5,6 +5,7 @@ import {
   answerConfirm,
   setupApp,
   teardownApp,
+  UNDO,
   waitForData,
 } from '../../../testing/feature-harness';
 import { defaultPaceForm, editPaceForm, paceToForm } from '../../domain/forms';
@@ -63,7 +64,7 @@ describe('PaceActions', () => {
     expect(await p).toBe(true);
     expect(req.message).toBe('¿Eliminar «Cinta» (12,5 km/h) de tus favoritos?');
     expect(del).toHaveBeenCalledWith('p2');
-    expect(ctx.status).toHaveBeenLastCalledWith('Favorito eliminado', true);
+    expect(ctx.status).toHaveBeenLastCalledWith('Favorito eliminado', true, UNDO);
     expect(await svc.deleteFavorite('nope')).toBe(false);
   });
 });

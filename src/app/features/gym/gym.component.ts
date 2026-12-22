@@ -69,7 +69,7 @@ export class GymComponent {
     return `${plural(s.exercises, 'ejercicio')} · ${s.prs} PR · ${s.rms} RM`;
   });
 
-  /** Ventanas abiertas: alta y edición de ejercicio, nuevo registro (id del ejercicio) y marca superada */
+  /** Ventanas abiertas: alta y edición de ejercicio, registro y marca superada */
   protected readonly addingExercise = signal(false);
   protected readonly editingId = signal<string | null>(null);
   /** Si el ejercicio se borra (en otro dispositivo) mientras se edita, la ventana se cierra */
@@ -77,10 +77,17 @@ export class GymComponent {
     const id = this.editingId();
     return id ? (this.store.exercise(id) ?? null) : null;
   });
-  protected readonly recordForId = signal<string | null>(null);
+  /** Ventana de registro: de qué ejercicio y, si se corrige uno, cuál */
+  protected readonly recordForm = signal<{ exerciseId: string; recordId: string | null } | null>(
+    null,
+  );
   protected readonly recordFor = computed(() => {
-    const id = this.recordForId();
-    return id ? (this.store.exercise(id) ?? null) : null;
+    const open = this.recordForm();
+    const exercise = open && this.store.exercise(open.exerciseId);
+    if (!exercise) return null;
+    if (!open.recordId) return { exercise, record: null };
+    const record = exercise.records.find((r) => r.id === open.recordId);
+    return record ? { exercise, record } : null;
   });
   protected readonly newBest = signal<NewBest | null>(null);
 

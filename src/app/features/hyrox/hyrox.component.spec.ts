@@ -188,6 +188,34 @@ describe('HyroxComponent', () => {
       expect(lanes(station())).toEqual([]);
     });
 
+    it('a test is corrected from the history; moving it to another station follows it', async () => {
+      await start(SKI);
+      clickButton(station(), 'Historial');
+      await settle();
+      button('Editar test del 14/08/2026').click();
+      await settle();
+      expect(textOf(doc().querySelector('.modal-title'))).toBe('Editar test Hyrox');
+      expect(doc().querySelector<HTMLInputElement>('#hx-note')!.value).toBe('cansado');
+      type(doc().body, '#hx-min', '3');
+      type(doc().body, '#hx-sec', '30');
+      await submit('#hyrox-form');
+      // Aunque ahora sea el mejor tiempo, es una corrección: no se celebra
+      expect(doc().querySelector('app-new-mark')).toBeNull();
+      expect(figure(station())).toBe('3:30');
+
+      button('Editar test del 14/08/2026').click();
+      await settle();
+      type(doc().body, '#hx-station', 'RowErg');
+      await submit('#hyrox-form');
+      expect(textOf(station().querySelector('.detail-name'))).toBe('RowErg');
+      expect(ctx.store.hyrox().map((t) => t.station)).toEqual([
+        'SkiErg',
+        "Farmer's Carry",
+        'Wall Balls',
+        'RowErg',
+      ]);
+    });
+
     it("«Farmer's Carry» opens too (the apostrophe used to break it)", async () => {
       await start();
       await open("Farmer's Carry");
@@ -300,6 +328,18 @@ describe('HyroxComponent', () => {
       expect(facts(run())).toEqual(['−0:22 /km vs. el anterior']);
       expect(run().querySelectorAll('.zone-table')).toHaveLength(1);
       expect(textOf(run().querySelector('.run-hint'))).toContain('FC media');
+    });
+
+    it('a run test is corrected from the history', async () => {
+      await start('/hyrox?test=run:vam');
+      clickButton(run(), 'Historial');
+      await settle();
+      button('Editar Test VAM del 15/09/2026').click();
+      await settle();
+      type(doc().body, '#rt-distance', '1400');
+      await submit('#run-test-form');
+      expect(doc().querySelector('app-new-mark')).toBeNull();
+      expect(history(run())[0]).toContain('1400 m · 14,0 km/h');
     });
 
     it('the protocol and the history open on demand; without tests, an invitation', async () => {

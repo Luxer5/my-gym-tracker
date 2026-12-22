@@ -5,10 +5,18 @@
       <div class="race-tools">
         <a
           class="btn btn-ghost btn-sm"
+          aria-label="Estimar desde aquí"
           routerLink="/carreras/estimador"
           [queryParams]="{ base: r.id }"
-          ><svg appIcon="timer"></svg> Estimar desde aquí</a
+          ><svg appIcon="timer"></svg> Estimar<span class="race-tools-more"> desde aquí</span></a
         >
+        <a
+          class="btn-icon"
+          aria-label="Editar carrera"
+          title="Editar carrera"
+          [routerLink]="['/carreras', r.id, 'editar']"
+          ><svg appIcon="pencil"></svg
+        ></a>
         <button
           type="button"
           class="btn-icon btn-icon--danger"

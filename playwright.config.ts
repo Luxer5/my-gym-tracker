@@ -8,6 +8,8 @@ const PORT = 4300;
  */
 export default defineConfig({
   testDir: './e2e',
+  // La app instalada y sin conexión va aparte (npm run e2e:offline): necesita un build de producción
+  testIgnore: 'offline/**',
   outputDir: './e2e/.results',
   timeout: 30_000,
   expect: { timeout: 10_000 },

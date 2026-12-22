@@ -3,6 +3,7 @@ import {
   AppCtx,
   NOW,
   TODAY,
+  UNDO,
   answerConfirm,
   setupApp,
   teardownApp,
@@ -90,10 +91,23 @@ describe('GymActions', () => {
       expect(await p).toBe(true);
       expect(req).toMatchObject({
         title: 'Eliminar ejercicio',
-        message: '¿Eliminar «Sentadilla» y sus 3 registros? No se puede deshacer.',
+        message: '¿Eliminar «Sentadilla» y sus 3 registros?',
         danger: true,
       });
       expect(del).toHaveBeenCalledWith('e1');
+      expect(ctx.status).toHaveBeenLastCalledWith('«Sentadilla» eliminado', true, UNDO);
+    });
+
+    it('undoing it brings back the exercise with its records', async () => {
+      const before = ctx.store.exercise('e1');
+      const p = svc.deleteExercise('e1');
+      await answerConfirm(ctx.confirm, true);
+      await p;
+      await until(() => !ctx.store.exercise('e1'));
+      ctx.status.mock.lastCall![2]!.run();
+      await until(() => ctx.store.exercise('e1')?.records.length === 3);
+      expect(ctx.store.exercise('e1')).toEqual(before);
+      expect(ctx.status).toHaveBeenLastCalledWith('Recuperado ✓', true);
     });
 
     it('an exercise without records gets a shorter message', async () => {
@@ -147,6 +161,24 @@ describe('GymActions', () => {
       await answerConfirm(ctx.confirm, true);
       expect(await p).toBe(true);
       expect(del).toHaveBeenCalledWith('e1', 'r2');
+      expect(ctx.status).toHaveBeenLastCalledWith('Registro eliminado', true, UNDO);
+    });
+
+    it('updateRecord corrects it; without changes it writes nothing', async () => {
+      const upd = vi.spyOn(ctx.repo, 'updateRecord');
+      const form = { type: 'PR' as const, value: '142,5', date: '2026-09-21', note: '' };
+      expect(await svc.updateRecord('e1', 'r1', form)).toBe(true);
+      const fixed = { type: 'PR', value: 142.5, date: '2026-09-21', note: '' };
+      expect(upd).toHaveBeenCalledWith('e1', 'r1', fixed);
+      expect(ctx.status).toHaveBeenLastCalledWith('Registro corregido ✓', true);
+      await until(() => ctx.store.exercise('e1')!.records[0].value === 142.5);
+      expect(ctx.store.exercise('e1')!.records[0]).toEqual({ id: 'r1', ...fixed });
+
+      upd.mockClear();
+      expect(await svc.updateRecord('e1', 'r1', { ...form, value: '142.5' })).toBe(true);
+      expect(await svc.updateRecord('e1', 'r1', { ...form, value: '0' })).toBe(false);
+      expect(await svc.updateRecord('e1', 'nope', form)).toBe(false);
+      expect(upd).not.toHaveBeenCalled();
     });
   });
 });

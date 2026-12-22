@@ -38,6 +38,12 @@ export const routes: Routes = [
       import('./features/carreras/race-detail.component').then((m) => m.RaceDetailComponent),
   },
   {
+    path: 'carreras/:id/editar',
+    title: 'Editar carrera',
+    loadComponent: () =>
+      import('./features/carreras/race-edit.component').then((m) => m.RaceEditComponent),
+  },
+  {
     path: 'ritmos',
     title: 'Ritmos',
     loadComponent: () =>

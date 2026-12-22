@@ -2,9 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { TrainingRepository } from '../../core/data/training-repository';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { NotifyService } from '../../core/services/notify.service';
+import { SaveService } from '../../core/services/save.service';
 import { TrainingStore } from '../../core/state/training-store';
 import { fmtDmy, fmtMinSec } from '../../domain/format';
-import { HyroxForm, RunTestForm, formToHyrox, formToRunTest } from '../../domain/forms';
+import { HyroxForm, RunTestForm, formToHyrox, formToRunTest, sameFields } from '../../domain/forms';
 import { RUN_TEST_INFO, runTestValue } from '../../domain/run-tests';
 
 /** Casos de uso de Hyrox. Los métodos que guardan devuelven true si se guardó. */
@@ -14,20 +15,7 @@ export class HyroxActions {
   private readonly store = inject(TrainingStore);
   private readonly notify = inject(NotifyService);
   private readonly confirm = inject(ConfirmService);
-
-  /** Ejecuta una escritura con los avisos «Guardando…» / resultado / error */
-  private async run(ok: string, fn: () => Promise<unknown>): Promise<boolean> {
-    this.notify.status('Guardando…');
-    try {
-      await fn();
-      this.notify.status(ok, true);
-      return true;
-    } catch (e) {
-      this.notify.status('');
-      this.notify.alert('Error: ' + (e as Error).message);
-      return false;
-    }
-  }
+  private readonly saver = inject(SaveService);
 
   async addTest(f: HyroxForm): Promise<boolean> {
     const res = formToHyrox(f);
@@ -36,9 +24,22 @@ export class HyroxActions {
       return false;
     }
     const t = res.data;
-    return this.run(`${t.station} · ${fmtMinSec(t.totalSec)} guardado ✓`, () =>
+    return this.saver.run(`${t.station} · ${fmtMinSec(t.totalSec)} guardado ✓`, () =>
       this.repo.addHyrox(t),
     );
+  }
+
+  /** Corrige un test; sin cambios no escribe nada */
+  async updateTest(id: string, f: HyroxForm): Promise<boolean> {
+    const old = this.store.hyrox().find((x) => x.id === id);
+    if (!old) return false;
+    const res = formToHyrox(f);
+    if (!res.ok) {
+      this.notify.alert(res.error);
+      return false;
+    }
+    if (sameFields(old, res.data)) return true;
+    return this.saver.run('Test corregido ✓', () => this.repo.updateHyrox(id, res.data));
   }
 
   async deleteTest(id: string): Promise<boolean> {
@@ -51,7 +52,7 @@ export class HyroxActions {
       danger: true,
     });
     if (!ok) return false;
-    return this.run('Test eliminado', () => this.repo.deleteHyrox(id));
+    return this.saver.remove('Test eliminado', () => this.repo.deleteHyrox(id));
   }
 
   // ── Tests de carrera (VAM, Jim Vance 30') ──
@@ -63,9 +64,22 @@ export class HyroxActions {
       return false;
     }
     const t = res.data;
-    return this.run(`${RUN_TEST_INFO[t.kind].name} · ${runTestValue(t)} guardado ✓`, () =>
+    return this.saver.run(`${RUN_TEST_INFO[t.kind].name} · ${runTestValue(t)} guardado ✓`, () =>
       this.repo.addRunTest(t),
     );
+  }
+
+  /** Corrige un test de carrera; sin cambios no escribe nada */
+  async updateRunTest(id: string, f: RunTestForm): Promise<boolean> {
+    const old = this.store.runTests().find((x) => x.id === id);
+    if (!old) return false;
+    const res = formToRunTest(f);
+    if (!res.ok) {
+      this.notify.alert(res.error);
+      return false;
+    }
+    if (sameFields(old, res.data)) return true;
+    return this.saver.run('Test corregido ✓', () => this.repo.updateRunTest(id, res.data));
   }
 
   async deleteRunTest(id: string): Promise<boolean> {
@@ -78,6 +92,6 @@ export class HyroxActions {
       danger: true,
     });
     if (!ok) return false;
-    return this.run('Test eliminado', () => this.repo.deleteRunTest(id));
+    return this.saver.remove('Test eliminado', () => this.repo.deleteRunTest(id));
   }
 }

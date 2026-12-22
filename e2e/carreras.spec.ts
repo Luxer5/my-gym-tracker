@@ -98,7 +98,7 @@ test.describe('Carreras', () => {
     await expect(app.locator('#parse-status')).toContainText('Leído de tu ficha oficial');
     await expect(app.locator('#parse-status')).toContainText('16 de 16 tramos');
     await expect(app.getByLabel('Carrera', { exact: true })).toHaveValue('HYROX Barcelona');
-    await expect(app.getByLabel('Atleta')).toHaveValue('Atleta Demo');
+    await expect(app.getByLabel('Atleta', { exact: true })).toHaveValue('Atleta Demo');
     await expect(app).toHaveURL(/\/carreras\/importar$/);
     await app.getByRole('button', { name: 'Guardar carrera' }).click();
     await expect(app.locator('#race-total')).toHaveText('1:19:25');

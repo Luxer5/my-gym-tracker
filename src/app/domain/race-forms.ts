@@ -1,4 +1,4 @@
-import { NewHyroxRace } from '../core/models';
+import { HyroxRace, NewHyroxRace } from '../core/models';
 import { fmtTime, fmtDuration, parseDuration, todayIso } from './format';
 import { FormResult } from './forms';
 import { RACE_LAPS, RACE_STATIONS, runLabel } from './race';
@@ -23,6 +23,7 @@ export interface RaceForm {
 const fail = <T>(error: string): FormResult<T> => ({ ok: false, error });
 const empty8 = () => Array<string>(RACE_LAPS).fill('');
 const timeText = (sec: number | null): string => (sec == null ? '' : fmtTime(sec));
+const rankText = (rank: number | null): string => (rank == null ? '' : String(rank));
 
 export const emptyRaceForm = (now: Date = new Date()): RaceForm => ({
   event: '',
@@ -53,10 +54,26 @@ export function parsedToForm(p: ParsedRace, now: Date = new Date()): RaceForm {
     stations: p.stations.map(timeText),
     roxzone: timeText(p.roxzoneSec),
     total: p.totalSec == null ? '' : fmtDuration(p.totalSec),
-    rankOverall: p.rankOverall == null ? '' : String(p.rankOverall),
-    rankAgeGroup: p.rankAgeGroup == null ? '' : String(p.rankAgeGroup),
+    rankOverall: rankText(p.rankOverall),
+    rankAgeGroup: rankText(p.rankAgeGroup),
   };
 }
+
+/** Carrera guardada → formulario (para corregirla) */
+export const raceToForm = (r: HyroxRace): RaceForm => ({
+  event: r.event,
+  date: r.date,
+  division: r.division,
+  ageGroup: r.ageGroup,
+  athlete: r.athlete,
+  runs: r.runs.map(timeText),
+  stations: r.stations.map(timeText),
+  roxzone: timeText(r.roxzoneSec),
+  total: fmtDuration(r.totalSec),
+  rankOverall: rankText(r.rankOverall),
+  rankAgeGroup: rankText(r.rankAgeGroup),
+  note: r.note ?? '',
+});
 
 /** Suma de los tramos escritos (para la ayuda en vivo del formulario) */
 export function formSplits(f: RaceForm): { sum: number; complete: boolean } {

@@ -19,21 +19,24 @@ import {
   defaultPreset,
   emptyHyroxForm,
   formToHyrox,
+  hyroxToForm,
   repeatHyroxForm,
 } from '../../domain/forms';
 import { CUSTOM_STATION, HYROX_STATIONS, beatenHyrox, stationConfig } from '../../domain/hyrox';
 import { ModalComponent } from '../../shared/modal.component';
 import { HyroxActions } from './hyrox-actions.service';
 
-/** Un test guardado y la mejor marca que supera, si supera alguna */
+/** Un test guardado y la mejor marca que supera, si supera alguna (al corregir uno, ninguna) */
 export interface SavedHyrox {
   test: NewHyroxTest;
   previous: HyroxTest | null;
+  edited: boolean;
 }
 
 /**
- * Ventana de nuevo test Hyrox. Desde la ficha de una estación se abre con ella puesta. Según la estación se pide distancia, peso o nada (con valores
- * habituales y la opción de escribir otro); en «Otro» se escribe el nombre.
+ * Ventana de un test Hyrox: uno nuevo (desde la ficha de una estación se abre con ella puesta) o, si
+ * recibe uno, corregirlo. Según la estación se pide distancia, peso o nada (con valores habituales y
+ * la opción de escribir otro); en «Otro» se escribe el nombre.
  */
 @Component({
   selector: 'app-hyrox-form',
@@ -46,6 +49,8 @@ export class HyroxFormComponent implements OnInit {
   private readonly store = inject(TrainingStore);
   /** Test que se repite: su estación y su distancia o peso vienen puestos */
   readonly repeat = input<Pick<HyroxTest, 'station' | 'param'> | null>(null);
+  /** Test que se corrige; sin él, se guarda uno nuevo */
+  readonly test = input<HyroxTest | null>(null);
   readonly saved = output<SavedHyrox>();
   readonly closed = output<void>();
 
@@ -64,13 +69,18 @@ export class HyroxFormComponent implements OnInit {
   constructor() {
     // Con la estación puesta, lo primero que falta es el tiempo
     afterNextRender(() =>
-      (this.repeat() ? this.minutesField() : this.stationField()).nativeElement.focus(),
+      (this.repeat() || this.test()
+        ? this.minutesField()
+        : this.stationField()
+      ).nativeElement.focus(),
     );
   }
 
   ngOnInit(): void {
+    const test = this.test();
     const repeat = this.repeat();
-    if (repeat) this.form.set(repeatHyroxForm(repeat));
+    if (test) this.form.set(hyroxToForm(test));
+    else if (repeat) this.form.set(repeatHyroxForm(repeat));
   }
 
   protected val(e: Event): string {
@@ -92,11 +102,14 @@ export class HyroxFormComponent implements OnInit {
     this.saving.set(true);
     // La marca que supera se busca antes de guardar: después la lista ya trae el test nuevo
     const res = formToHyrox(this.form());
-    const previous = res.ok ? beatenHyrox(this.store.hyrox(), res.data) : null;
-    const ok = await this.actions.addTest(this.form());
+    const editing = this.test();
+    const previous = res.ok && !editing ? beatenHyrox(this.store.hyrox(), res.data) : null;
+    const ok = editing
+      ? await this.actions.updateTest(editing.id, this.form())
+      : await this.actions.addTest(this.form());
     this.saving.set(false);
     if (!ok) return;
-    if (res.ok) this.saved.emit({ test: res.data, previous });
+    if (res.ok) this.saved.emit({ test: res.data, previous, edited: !!editing });
     this.closed.emit();
   }
 }
